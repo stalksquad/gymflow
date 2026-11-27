@@ -136,7 +136,7 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:14px 0 6px}
 .next .ic svg{width:22px;height:22px}
 .sbtns{display:grid;grid-template-columns:auto 1fr auto;gap:10px;margin-top:12px}
 .sbtns .btn{min-height:58px}
-.toast{position:fixed;left:50%;bottom:calc(var(--sab) + 96px);transform:translateX(-50%);background:var(--ink);color:#111;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:50;display:none;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:calc(var(--sab) + 96px);z-index:60;transform:translateX(-50%);background:var(--ink);color:#111;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:50;display:none;max-width:90vw}
 .toast.on{display:block;animation:fade .2s}
 </style>
 </head>
@@ -233,6 +233,7 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:14px 0 6px}
     <input class="inp" id="gModel" placeholder="Vuoto = scelgo io il più recente" autocomplete="off">
   </div>
   <button class="btn full" id="btnTestAI" style="margin-top:10px">Prova la connessione</button>
+  <div class="note" id="aiStatus" hidden style="margin-top:10px;word-break:break-word"></div>
   <label class="l">Attrezzi</label>
   <button class="btn full" id="btnMac">I miei attrezzi (aggiungi tapis roulant, macchine nuove…)</button>
   <button class="chip" id="chkWarm" style="margin-top:10px;width:100%;justify-content:space-between"><span>Riscaldamento cardio all'inizio del piano</span><b id="warmVal"></b></button>
@@ -509,11 +510,14 @@ async function askGemini(text,imgB64,maxTok,retry=true){
   const model=await geminiModel();
   const parts=[{text}];if(imgB64)parts.unshift({inline_data:{mime_type:'image/jpeg',data:imgB64}});
   const r=await timedFetch(GBASE+'models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':S.set.gKey.trim()},
-    body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',maxOutputTokens:Math.max(maxTok,2048)}})});
+    body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json'}})},60000);
   if(r.status===404&&retry){S.set.gModel='';await geminiModel(true);return askGemini(text,imgB64,maxTok,false)}
   if(!r.ok){let m='Errore '+r.status;try{m=(await r.json()).error.message||m}catch(e){}throw new Error(m)}
   const j=await r.json();const c=(j.candidates||[])[0];
-  return parseJSON(((c&&c.content&&c.content.parts)||[]).map(p=>p.text||'').join(''));
+  if(!c){throw new Error('nessuna risposta'+(j.promptFeedback&&j.promptFeedback.blockReason?' (bloccata: '+j.promptFeedback.blockReason+')':''))}
+  const txt=((c.content&&c.content.parts)||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+  if(!txt.trim())throw new Error('risposta vuota (motivo: '+(c.finishReason||'sconosciuto')+')');
+  try{return parseJSON(txt)}catch(e){throw new Error('risposta non leggibile'+(c.finishReason&&c.finishReason!=='STOP'?' (motivo: '+c.finishReason+')':''))}
 }
 function historySummary(days=21){
   const out=[];const from=dkey(addDays(new Date(),-days));
@@ -545,12 +549,13 @@ async function generate(){
   const b=$('#btnGen');b.disabled=true;$('#planList').innerHTML='<div class="empty"><span class="spin"></span><br>Preparo la scheda di oggi…</div>';
   try{
     let plan=null;
-    if(aiOn()){try{plan=await aiPlan()}catch(e){toast(aiName()+' non disponibile ('+e.message+'): uso il coach integrato')}}
+    let aiErr='';if(aiOn()){try{plan=await aiPlan()}catch(e){aiErr=aiName()+' non ha risposto ('+e.message+'): ho usato il coach integrato.'}}
     if(!plan)plan=localPlan();
     const nStr=pl=>pl.items.filter(i=>!isCardio(exInfo(i))).length;
     if(nStr(plan)<3&&S.plan&&(S.plan.banned||[]).length){ // troppi attrezzi segnati occupati: li riattivo
       S.plan.banned=[];plan=localPlan();toast('Ho riattivato gli attrezzi segnati come occupati');}
     if(nStr(plan)<3)plan=simplePlan();
+    if(aiErr)plan.note=aiErr+' '+(plan.note||'');
     S.plan=plan;save();
   }catch(e){
     $('#planNote').innerHTML='<div class="note"><b>Errore:</b> '+esc(e&&e.message||e)+'</div>';
@@ -657,9 +662,18 @@ $('#provChips').onclick=e=>{const c=e.target.closest('[data-p]');if(!c)return;S.
 $('#gKey').onchange=e=>{S.set.gKey=e.target.value.trim();S.set.gModel='';$('#gModel').value='';save()};
 $('#gModel').onchange=e=>{S.set.gModel=e.target.value.trim().replace(/^models\//,'');save()};
 $('#chkWarm').onclick=()=>{S.set.warmup=!S.set.warmup;save();rProv()};
-$('#btnTestAI').onclick=async()=>{const b=$('#btnTestAI');b.disabled=true;b.innerHTML='<span class="spin"></span> Provo…';
-  try{const j=await askAI('Rispondi solo con questo JSON: {"ok":true}',null,50);toast(j&&j.ok?`${aiName()} funziona${S.set.provider==='gemini'?' ('+S.set.gModel+')':''}`:'Risposta strana, ma la connessione c\'è');$('#gModel').value=S.set.gModel}
-  catch(e){toast(aiName()+': '+e.message)}finally{b.disabled=false;b.textContent='Prova la connessione'}};
+function aiStat(ok,msg){const el=$('#aiStatus');el.hidden=false;el.style.color=ok===null?'var(--mute)':ok?'var(--ok)':'var(--red)';el.textContent=msg}
+$('#btnTestAI').onclick=async()=>{
+  // legge subito i campi, anche se la tastiera è ancora aperta
+  S.set.gKey=$('#gKey').value.trim();S.set.apiKey=$('#apiKey').value.trim();if(document.activeElement)document.activeElement.blur();save();
+  if(!aiOn()){aiStat(false,'Manca la chiave: incollala nella casella qui sopra.');return}
+  const b=$('#btnTestAI');b.disabled=true;b.innerHTML='<span class="spin"></span> Provo…';aiStat(null,'Mi collego a '+aiName()+'…');
+  try{
+    if(S.set.provider==='gemini'){aiStat(null,'1/2 Cerco i modelli disponibili per la tua chiave…');const m=await geminiModel(true);$('#gModel').value=m;aiStat(null,'2/2 Modello trovato: '+m+'. Invio una domanda di prova…')}
+    const j=await askAI('Rispondi solo con questo JSON: {"ok":true}',null,50);
+    aiStat(true,`✓ ${aiName()} funziona${S.set.provider==='gemini'?' · modello '+S.set.gModel:''}. Ora foto e piani usano l'IA.`);
+  }catch(e){aiStat(false,'✗ '+aiName()+' non risponde: '+e.message)}
+  finally{b.disabled=false;b.textContent='Prova la connessione';$('#gModel').value=S.set.gModel||''}};
 /* ---------- i miei attrezzi ---------- */
 let mac={g:'cardio',i:'treadmill'};
 const MAC_ICONS=['treadmill','bike','elliptical','rower','stairs','machine','cable','legpress','bench','barbell','dumbbell','pullup','mat','custom'];
