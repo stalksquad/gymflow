@@ -1,0 +1,6 @@
+{
+  "appId": "it.gymflow.app",
+  "appName": "GymFlow",
+  "webDir": "www",
+  "android": { "backgroundColor": "#0e1014" }
+}
