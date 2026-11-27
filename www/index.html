@@ -263,6 +263,8 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:14px 0 6px}
 
 <script>
 {
+window.addEventListener('error',e=>{const t=document.getElementById('toast');if(t){t.textContent='Errore: '+(e.message||'sconosciuto');t.classList.add('on');setTimeout(()=>t.classList.remove('on'),6000)}});
+window.addEventListener('unhandledrejection',e=>{const t=document.getElementById('toast');if(t){t.textContent='Errore: '+((e.reason&&e.reason.message)||e.reason);t.classList.add('on');setTimeout(()=>t.classList.remove('on'),6000)}});
 /* ---------- icone attrezzi ---------- */
 const P='fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 const ICONS={
@@ -376,14 +378,16 @@ function planItemHtml(p,i){
 }
 ICONS.x='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 function renderPiano(){
-  const p=S.plan;
-  if(!p||!p.items.length){$('#planTitle').textContent='Piano del giorno';$('#planSub').textContent='Premi Genera: il coach guarda cosa hai fatto e propone la seduta di oggi.';$('#planList').innerHTML=`<div class="empty">${ICONS.custom}Ancora nessun piano.</div>`;$('#planNote').innerHTML='';$('#btnStart').disabled=true;$('#btnGen').lastElementChild.textContent='Genera';return}
+  const p=S.plan&&Array.isArray(S.plan.items)?S.plan:null;
+  if(!p||!p.items.length){$('#planTitle').textContent='Piano del giorno';$('#planSub').textContent='Premi Genera: il coach guarda cosa hai fatto e propone la seduta di oggi.';$('#planList').innerHTML=`<div class="empty">${ICONS.custom}${S.plan&&S.plan.items&&!S.plan.items.length?'Hai tolto tutti gli esercizi. Premi Genera per una nuova scheda.':'Ancora nessun piano.'}</div>`;$('#planNote').innerHTML='';$('#btnStart').disabled=true;$('#btnGen').lastElementChild.textContent='Genera';return}
   $('#btnStart').disabled=false;$('#btnGen').lastElementChild.textContent='Rigenera';
   $('#planTitle').textContent=p.title||'Piano del giorno';
   const tot=p.items.reduce((a,it)=>a+it.sets*(it.reps*S.set.tempo+it.rest),0)+(p.items.length-1)*S.set.chg;
   $('#planSub').textContent=(p.date!==today()?'Piano di un altro giorno · ':'')+`${p.items.length} esercizi · circa ${Math.round(tot/60)} minuti · ${p.by==='ai'?'creato da Claude':'coach integrato'}`;
   $('#planList').innerHTML=p.items.map(planItemHtml).join('');
-  $('#planNote').innerHTML=p.note?`<div class="note">${esc(p.note)}</div>`:'';
+  const nb=(p.date===today()&&p.banned||[]).length;
+  $('#planNote').innerHTML=(p.note?`<div class="note">${esc(p.note)}</div>`:'')+(nb?`<div class="note">${nb} attrezz${nb>1?'i segnati':'o segnato'} come occupat${nb>1?'i':'o'} oggi. <button class="btn" id="btnUnban" style="margin-top:8px;width:100%">Rendili di nuovo disponibili</button></div>`:'');
+  const ub=$('#btnUnban');if(ub)ub.onclick=()=>{S.plan.banned=[];save();toast('Tutti gli attrezzi sono di nuovo disponibili');renderPiano()};
 }
 function render(){$('#hdrDate').textContent=new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});if(view==='oggi')renderOggi();if(view==='piano')renderPiano();if(view==='storico')renderStorico()}
 
@@ -429,7 +433,9 @@ function replacement(item,banned,used){
 
 /* ---------- Claude (facoltativo, con chiave API) ---------- */
 async function askClaude(content,maxTok=1200){
-  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.set.apiKey.trim(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:S.set.model,max_tokens:maxTok,messages:[{role:'user',content}]})});
+  const ac=new AbortController();const to=setTimeout(()=>ac.abort(),30000);
+  const r=await fetch('https://api.anthropic.com/v1/messages',{signal:ac.signal,method:'POST',headers:{'content-type':'application/json','x-api-key':S.set.apiKey.trim(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:S.set.model,max_tokens:maxTok,messages:[{role:'user',content}]})});
+  clearTimeout(to);
   if(!r.ok){let m='Errore '+r.status;try{m=(await r.json()).error.message||m}catch(e){}throw new Error(m)}
   const j=await r.json();const txt=(j.content||[]).map(c=>c.text||'').join('');
   const m=txt.match(/\{[\s\S]*\}/);if(!m)throw new Error('Risposta non valida');return JSON.parse(m[0]);
@@ -457,11 +463,26 @@ Rispondi SOLO con JSON: {"title":"breve","note":"1-2 frasi su cosa e perché","i
   if(items.length<3)throw new Error('Piano troppo corto');
   return{date:today(),title:String(j.title||'Piano del giorno').slice(0,40),note:String(j.note||'').slice(0,300),items,banned,by:'ai'};
 }
+let genBusy=false;
 async function generate(){
-  const b=$('#btnGen');b.disabled=true;b.firstElementChild.outerHTML='<span class="spin"></span>';
-  try{S.plan=S.set.apiKey?await aiPlan().catch(e=>{toast('Claude non disponibile: uso il coach integrato');return localPlan()}):localPlan()}
-  finally{b.disabled=false;b.firstElementChild.outerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>'}
-  save();renderPiano();
+  if(genBusy)return;genBusy=true;
+  const b=$('#btnGen');b.disabled=true;$('#planList').innerHTML='<div class="empty"><span class="spin"></span><br>Preparo la scheda di oggi…</div>';
+  try{
+    let plan=null;
+    if(S.set.apiKey){try{plan=await aiPlan()}catch(e){toast('Claude non disponibile ('+e.message+'): uso il coach integrato')}}
+    if(!plan)plan=localPlan();
+    if(plan.items.length<3&&S.plan&&(S.plan.banned||[]).length){ // troppi attrezzi segnati occupati: li riattivo
+      S.plan.banned=[];plan=localPlan();toast('Ho riattivato gli attrezzi segnati come occupati');}
+    if(plan.items.length<3)plan=simplePlan();
+    S.plan=plan;save();
+  }catch(e){
+    $('#planNote').innerHTML='<div class="note"><b>Errore:</b> '+esc(e&&e.message||e)+'</div>';
+    try{S.plan=simplePlan();save()}catch(e2){}
+  }finally{genBusy=false;b.disabled=false;renderPiano()}
+}
+function simplePlan(){ // piano di riserva, sempre valido
+  const ids=['chestpress','lat','legpress','shoulder','crunch'];
+  return{date:today(),title:'Total body',items:ids.map(i=>{const x=byId[i];return{exId:x.id,name:x.n,sets:3,reps:x.rep,rest:x.rest,weight:x.base,inc:0,isNew:!!x.base}}),banned:[],by:'local',note:'Scheda di base per tutto il corpo.'};
 }
 $('#btnGen').onclick=generate;
 $('#btnGoPlan').onclick=()=>{go('piano');if(!S.plan||S.plan.date!==today())generate()};
@@ -469,7 +490,7 @@ $('#planList').onclick=e=>{
   const x=e.target.closest('[data-px]'),w=e.target.closest('[data-pw]');
   if(x){const i=+x.dataset.px,it=S.plan.items[i];S.plan.banned=[...new Set([...(S.plan.banned||[]),it.exId])];
     const rep=replacement(it,new Set(S.plan.banned),new Set(S.plan.items.map(p=>p.exId)));
-    if(rep){S.plan.items[i]=rep;toast(`${exInfo(it).n} occupato: al suo posto ${rep.name}`)}else{S.plan.items.splice(i,1);toast('Esercizio rimosso')}
+    if(rep){S.plan.items[i]=rep;toast(`${exInfo(it).n} occupato: al suo posto ${rep.name}`)}else{S.plan.items.splice(i,1);toast('Nessuna alternativa libera: esercizio rimosso')}
     save();renderPiano()}
   if(w){const i=+w.dataset.pw;openEditor({planIdx:i})}
 };
