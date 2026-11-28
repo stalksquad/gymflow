@@ -112,6 +112,19 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:14px 0 6px}
 .photo img{width:72px;height:72px;border-radius:12px;object-fit:cover}
 .spin{width:18px;height:18px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp 0.8s linear infinite;display:inline-block}
 @keyframes sp{to{transform:rotate(360deg)}}
+/* acqua */
+.water{background:var(--card);border-radius:var(--r);padding:14px 14px 10px;margin:0 0 14px}
+.wh{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.wl{display:block;color:var(--mute);font-size:13px;margin-bottom:2px}
+.wh b{font:800 36px/1 var(--disp)}
+.wh small{color:var(--mute);font-size:14px;margin-left:4px}
+.wbar{height:8px;background:var(--card2);border-radius:9px;margin:10px 0 12px;overflow:hidden}
+.wbar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#8ee6ff,#3d9bff);border-radius:9px;transition:width .5s ease}
+.bottles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.bottle{padding:2px 0;display:block;border-radius:12px;touch-action:manipulation}
+.bottle svg{width:100%;height:auto;display:block}
+.bottle .ml{display:block;text-align:center;font-size:11px;color:var(--mute);margin-top:2px}
+.whint{margin:8px 0 0;color:var(--mute);font-size:12.5px;text-align:center}
 /* dieta */
 .dchips{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:4px 0 14px}
 .meal{background:var(--card);border-radius:var(--r);padding:12px 12px 10px;margin-bottom:10px}
@@ -165,6 +178,13 @@ textarea.inp{height:auto;min-height:96px;padding:12px 14px;resize:vertical;line-
     <h2>Allenamento di oggi</h2>
     <p class="sub" id="oggiSub">Registra cosa fai: foto dell'attrezzo o nome e peso.</p>
     <div class="stats"><div class="stat"><b id="stEx">0</b><span>esercizi</span></div><div class="stat"><b id="stSets">0</b><span>serie</span></div><div class="stat"><b id="stVol">0</b><span>kg sollevati</span></div></div>
+    <div class="water">
+      <div class="wh"><div><span class="wl">Acqua di oggi</span><b id="wAmt">0 L</b><small>di 3,5 L</small></div><span class="tag" id="wPct" style="background:rgba(79,209,255,.15);color:#8ee6ff">0%</span></div>
+      <div class="wbar"><span id="wBar"></span></div>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="wGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b5f0ff" stop-opacity=".95"/><stop offset=".25" stop-color="#6fd6ff" stop-opacity=".9"/><stop offset="1" stop-color="#2f8cff" stop-opacity=".95"/></linearGradient></defs></svg>
+      <div class="bottles" id="bottles"></div>
+      <p class="whint">Tocca una borraccia quando la finisci (ritocca per toglierla). Inclina il telefono e guarda l'acqua.</p>
+    </div>
     <div class="actions">
       <button class="big blue" id="btnPhoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Foto attrezzo<small>Lo riconosce l'IA</small></span></button>
       <button class="big dark" id="btnManual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Inserisci a mano<small>Nome e peso</small></span></button>
@@ -418,6 +438,7 @@ function exCard(e,opts={}){
   return `<button class="ex" style="--c:${c};text-align:left;width:100%" data-edit="${esc(e.id)}" data-day="${esc(opts.day||'')}"><div class="ic">${ic}</div><div class="body"><div class="nm">${esc(e.name||x.n)}</div><div class="meta"><span>${qty}</span><span>${esc((GROUPS[x.g]||GROUPS.core)[0])}</span>${cmp}</div></div><div class="w">${wMax?fmtKg(wMax):'—'}<small>${x.c?esc(x.u):'kg'}</small></div></button>`;
 }
 function renderOggi(){
+  if(typeof renderWater==='function')renderWater();
   const k=today(),L=S.logs[k]||[];
   $('#stEx').textContent=L.length;$('#stSets').textContent=L.reduce((a,e)=>a+e.sets.length,0);
   const v=L.reduce((a,e)=>a+entryVol(e),0);$('#stVol').textContent=v>=10000?fmtKg(v/1000)+'k':fmtKg(v);
@@ -437,7 +458,8 @@ function renderStorico(){
   const vols=days.map(d=>(S.logs[dkey(d)]||[]).reduce((a,e)=>a+entryVol(e),0));const mx=Math.max(1,...vols);
   $('#bars').innerHTML=vols.some(v=>v)?days.map((d,i)=>`<div class="bar">${GG[d.getDay()]}<div><span style="width:${vols[i]/mx*100}%"></span></div><em>${vols[i]?fmtKg(vols[i])+' kg':'riposo'}</em></div>`).join(''):'';
   const sd=parseKey(selDay),L=S.logs[selDay]||[];
-  $('#dayTitle').textContent=`${GG[sd.getDay()]} ${sd.getDate()} ${MESI[sd.getMonth()]}`+(L.length?` · ${L.length} esercizi`:'');
+  const wd=S.water&&S.water[selDay]|0;
+  $('#dayTitle').textContent=`${GG[sd.getDay()]} ${sd.getDate()} ${MESI[sd.getMonth()]}`+(L.length?` · ${L.length} esercizi`:'')+(wd?` · acqua ${fmtKg(wd*WML/1000)} L`:'');
   $('#dayList').innerHTML=L.length?L.map(e=>exCard(e,{cmp:selDay,day:selDay})).join(''):`<div class="empty">${ICONS.mat}Giorno di riposo.</div>`;
 }
 $('#days').onclick=e=>{const b=e.target.closest('.day');if(b){selDay=b.dataset.k;renderStorico()}};
@@ -750,9 +772,9 @@ document.querySelector('#shSet .steps').onclick=e=>{const b=e.target.closest('bu
   if(k==='chg'&&S.set.chg===180&&d<0)toast('Minimo 3 minuti per cambiare attrezzo');rSet();save()};
 $('#apiKey').onchange=e=>{S.set.apiKey=e.target.value.trim();save()};
 $('#model').onchange=e=>{S.set.model=e.target.value;save()};
-$('#btnExp').onclick=async()=>{const d=JSON.stringify({logs:S.logs,diet:S.diet,custom:S.custom});try{await navigator.clipboard.writeText(d);toast('Backup copiato negli appunti')}catch(e){$('#impTxt').style.display='block';$('#impTxt').value=d;toast('Copia il testo qui sotto')}};
+$('#btnExp').onclick=async()=>{const d=JSON.stringify({logs:S.logs,diet:S.diet,custom:S.custom,water:S.water});try{await navigator.clipboard.writeText(d);toast('Backup copiato negli appunti')}catch(e){$('#impTxt').style.display='block';$('#impTxt').value=d;toast('Copia il testo qui sotto')}};
 $('#btnImp').onclick=()=>{const t=$('#impTxt');if(t.style.display!=='block'||!t.value.trim()){t.style.display='block';t.value='';t.focus();return}
-  try{const o=JSON.parse(t.value);if(!o.logs)throw 0;if(o.diet&&Array.isArray(o.diet.days)){S.diet=o.diet;dietInit()}if(Array.isArray(o.custom)){for(const c of o.custom)if(!S.custom.some(x=>x.id===c.id))S.custom.push(c);refreshCat()}for(const k in o.logs){const L=dayLog(k);for(const e of o.logs[k])if(!L.some(x=>x.id===e.id))L.push(e)}save();render();t.value='';t.style.display='none';toast('Backup importato')}catch(e){toast('Backup non valido')}};
+  try{const o=JSON.parse(t.value);if(!o.logs)throw 0;if(o.water&&typeof o.water==='object')Object.assign(S.water,o.water);if(o.diet&&Array.isArray(o.diet.days)){S.diet=o.diet;dietInit()}if(Array.isArray(o.custom)){for(const c of o.custom)if(!S.custom.some(x=>x.id===c.id))S.custom.push(c);refreshCat()}for(const k in o.logs){const L=dayLog(k);for(const e of o.logs[k])if(!L.some(x=>x.id===e.id))L.push(e)}save();render();t.value='';t.style.display='none';toast('Backup importato')}catch(e){toast('Backup non valido')}};
 
 /* ---------- dialog ---------- */
 function dialog(t,p,btns){$('#dlgT').textContent=t;$('#dlgP').textContent=p;
@@ -885,6 +907,56 @@ function drawSess(){
   drawTime(X.paused!=null?X.paused/1000:(X.endAt-Date.now())/1000);
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&X)loop()});
+
+/* ---------- acqua ---------- */
+const WN=7,WML=500,WTOP=40,WBOT=133;
+if(!S.water||typeof S.water!=='object')S.water={};
+const wCount=k=>Math.max(0,Math.min(WN,(S.water[k||today()]|0)));
+const BOTTLE='M24 13h12v8c0 3 3 5 7 8 5 4 7 8 7 14v79c0 7-4 11-11 11H21c-7 0-11-4-11-11V43c0-6 2-10 7-14 4-3 7-5 7-8z';
+const W={lv:Array(WN).fill(-1),ang:0,vel:0,target:0,amp:0,t:0,raf:0,last:0,built:false};
+function buildBottles(){
+  $('#bottles').innerHTML=[...Array(WN)].map((_,i)=>`<button class="bottle" data-b="${i}" aria-label="Borraccia ${i+1} da 500 ml"><svg viewBox="0 0 60 150"><defs><clipPath id="wc${i}"><path d="${BOTTLE}"/></clipPath></defs>
+    <rect x="21" y="2" width="18" height="10" rx="3" class="cap"/>
+    <path d="${BOTTLE}" fill="rgba(255,255,255,.035)"/>
+    <g clip-path="url(#wc${i})"><path class="wat" fill="url(#wGrad)" d=""/><path class="foam" fill="none" stroke="#e9fbff" stroke-opacity=".7" stroke-width="1.6" d=""/></g>
+    <path d="${BOTTLE}" fill="none" class="glass" stroke-width="2.4"/>
+    <path d="M16 52v62" stroke="#fff" stroke-opacity=".16" stroke-width="3" stroke-linecap="round"/>
+  </svg><span class="ml">${(i+1)*WML>=1000?fmtKg((i+1)*WML/1000)+' L':(i+1)*WML+' ml'}</span></button>`).join('');
+  W.built=true;
+}
+function renderWater(){
+  if(!W.built)buildBottles();
+  const n=wCount(),L=n*WML/1000;
+  $('#wAmt').textContent=fmtKg(L)+' L';$('#wPct').textContent=Math.round(n/WN*100)+'%';$('#wBar').style.width=(n/WN*100)+'%';
+  $('#bottles').querySelectorAll('.bottle').forEach((b,i)=>{const on=i<n;b.querySelector('.glass').setAttribute('stroke',on?'#6fd6ff':'#3a4150');b.querySelector('.cap').setAttribute('fill',on?'#3d9bff':'#2a2f3a');
+    if(W.lv[i]<0)W.lv[i]=on?1:0});
+  startWater();
+}
+$('#bottles').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const i=+b.dataset.b,n=wCount();
+  const nn=i<n?i:i+1;S.water[today()]=nn;save();W.amp=Math.min(1.4,W.amp+.9);W.vel+=(Math.random()-.5)*2;buzz(nn>n?25:10);
+  renderWater();if(nn===WN&&n<WN)toast('Obiettivo acqua raggiunto: 3,5 litri!')};
+// sensore: l'acqua resta orizzontale rispetto al mondo
+window.addEventListener('devicemotion',e=>{const g=e.accelerationIncludingGravity;if(!g||g.x==null||g.y==null)return;
+  const h=Math.hypot(g.x,g.y);let a=Math.atan2(g.x,g.y);a=Math.max(-1.05,Math.min(1.05,a));W.target=a*Math.min(1,h/6);
+  const jolt=Math.abs((e.acceleration&&e.acceleration.x)||0)+Math.abs((e.acceleration&&e.acceleration.y)||0);if(jolt>2)W.amp=Math.min(1.4,W.amp+jolt*.01)});
+function waterFrame(ts){
+  W.raf=0;if(view!=='oggi'||document.hidden)return;
+  const dt=Math.min(.05,W.last?(ts-W.last)/1000:.016);W.last=ts;W.t+=dt;
+  const acc=(W.target-W.ang)*38-W.vel*5.5;W.vel+=acc*dt;W.ang+=W.vel*dt;
+  W.amp=Math.min(1.4,W.amp*Math.exp(-dt*1.6)+Math.abs(acc)*.0009);
+  const n=wCount(),tn=Math.tan(Math.max(-1.1,Math.min(1.1,W.ang)));
+  $('#bottles').querySelectorAll('.bottle').forEach((b,i)=>{
+    const goal=i<n?1:0;W.lv[i]+=(goal-W.lv[i])*Math.min(1,dt*3.2);
+    const wat=b.querySelector('.wat'),foam=b.querySelector('.foam');
+    if(W.lv[i]<.01){wat.setAttribute('d','');foam.setAttribute('d','');return}
+    const Ly=WBOT-W.lv[i]*(WBOT-WTOP);let top='';
+    for(let x=-4;x<=64;x+=4){const y=Ly+tn*(x-30)+W.amp*3.2*Math.sin(x*.22+W.t*7.5+i*.9)+.9*Math.sin(x*.13-W.t*2.1+i*1.7);top+=(x===-4?'M':'L')+x+' '+y.toFixed(2)}
+    foam.setAttribute('d',top);wat.setAttribute('d',top+'L64 160L-4 160Z');
+  });
+  startWater();
+}
+function startWater(){if(!W.raf&&view==='oggi'&&!document.hidden){W.last=0;W.raf=requestAnimationFrame(waterFrame)}}
+document.addEventListener('visibilitychange',startWater);
 
 /* ---------- dieta ---------- */
 const DGG=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
