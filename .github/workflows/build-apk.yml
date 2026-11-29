@@ -2,9 +2,14 @@ name: Crea APK GymFlow
 
 on:
   push:
-    paths-ignore:
-      - 'app/**'
-      - '.github/workflows/build-rn.yml'
+    # solo quando cambia la vecchia app (Capacitor), mai per GymFlow 2 o per le voci
+    paths:
+      - 'www/**'
+      - 'native/**'
+      - 'assets/**'
+      - 'package.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
 permissions:
