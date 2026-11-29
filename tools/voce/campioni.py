@@ -9,14 +9,14 @@ os.makedirs(OUT, exist_ok=True)
 torch.set_num_threads(os.cpu_count() or 4)
 
 VOCI = {
-    "marco_carico": "Italian man in his mid 30s, native Italian speaker with a neutral Italian accent. Energetic gym personal trainer: powerful warm baritone, loud, punchy and motivating, smiling while pushing the athlete, fast emphatic rhythm.",
-    "sergente": "Italian man in his 40s, native Italian speaker. Intense drill-sergeant style strength coach: deep gravelly bass voice, commanding, forceful and loud, short emphatic phrases, almost shouting.",
-    "giulia_energica": "Italian woman in her early 30s, native Italian speaker. High-energy fitness instructor: bright confident voice, upbeat, motivating and enthusiastic, fast punchy delivery.",
+    "arrogante_sbruffone": "Italian man in his early 30s, native Italian speaker. Cocky, arrogant gym bro personal trainer: smug confident baritone, teasing and provocative, a mocking half-laugh in the voice, loud and punchy, talks down to you to push you harder.",
+    "arrogante_glaciale": "Italian man in his late 30s, native Italian speaker. Arrogant, cold and superior strength coach: low deep voice, slow deliberate pacing, contemptuous and unimpressed, dry sarcasm, commanding authority without shouting.",
+    "arrogante_urlato": "Italian man in his 40s, native Italian speaker. Arrogant, aggressive bodybuilding coach: rough powerful chest voice, shouting, provocative and intimidating, scornful tone, hard emphatic delivery like in a hardcore gym.",
 }
 FRASI = [
-    "Forza! Ultima serie, spingi con tutto quello che hai! Non mollare adesso!",
-    "Grande serie! Recupera, novanta secondi. Bevi un sorso d'acqua.",
-    "Lat machine. Tre serie da dieci, quaranta chili. Oggi aumentiamo di due chili e mezzo: te lo sei guadagnato!",
+    "Tutto qui? Pensavo fossi più forte. Ultima serie: fammi vedere qualcosa, spingi!",
+    "Recupera, novanta secondi. E non farmi aspettare.",
+    "Lat machine. Tre serie da dieci, quaranta chili. Oggi più due chili e mezzo: e non voglio sentire lamentele.",
 ]
 kw = dict(device_map="cpu", dtype=torch.float32)
 
