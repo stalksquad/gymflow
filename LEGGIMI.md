@@ -37,8 +37,11 @@ Aggiungi in `android/app/src/main/AndroidManifest.xml`, prima di `</manifest>`:
 
 ## L'IA dentro l'app
 
-- **Senza configurare niente** funziona il *coach integrato*, offline. Sceglie i muscoli riposati da più tempo, riparte dai tuoi ultimi pesi e aggiunge un solo piccolo step (2,5 kg, 5 kg su leg press e calf) quando chiudi tutte le serie per due volte di fila senza segnarle come "Dura". Lo fa al massimo su 2 esercizi per seduta.
-- **Con una chiave API di Anthropic** (Impostazioni, ingranaggio in alto) si attiva Claude. Riconosce l'attrezzo dalla foto e crea piani più su misura, con le stesse regole di prudenza: l'app blocca comunque gli aumenti di peso troppo grandi. La chiave la crei su https://console.anthropic.com e l'uso si paga a consumo (pochi centesimi a piano). Resta salvata solo sul telefono.
+- **Senza configurare niente** funziona il *coach integrato*, che va anche offline. Sceglie i muscoli riposati da più tempo, mette un riscaldamento cardio all'inizio e riparte dai tuoi ultimi pesi. Aggiunge un solo piccolo step quando chiudi tutte le serie per due volte di fila senza fatica.
+- **Con Claude o Gemini** (Impostazioni, ingranaggio in alto: scegli il servizio, incolla la chiave, premi "Prova la connessione") l'app riconosce l'attrezzo dalla foto e crea piani più su misura. L'app blocca comunque gli aumenti di peso troppo grandi.
+  - Chiave Gemini: https://aistudio.google.com, poi "Get API key". Il modello lo sceglie l'app da sola (il "flash" più recente), oppure lo scrivi tu.
+  - Chiave Claude: https://console.anthropic.com
+- **I miei attrezzi** (in Impostazioni): aggiungi le macchine della tua palestra con nome, gruppo muscolare, simbolo e carico di partenza. Gli attrezzi cardio usano velocità o livello e i minuti. Tapis roulant, cyclette, ellittica, vogatore e stair climber ci sono già.
 
 ## Dati
 

@@ -281,6 +281,20 @@ textarea.inp{height:auto;min-height:96px;padding:12px 14px;resize:vertical;line-
   </div>
   <button class="btn full" id="btnTestAI" style="margin-top:10px">Prova la connessione</button>
   <div class="note" id="aiStatus" hidden style="margin-top:10px;word-break:break-word"></div>
+  <label class="l">Voce del coach</label>
+  <button class="chip" id="chkVoice" style="width:100%;justify-content:space-between"><span>Il coach parla durante il timer</span><b id="voiceVal"></b></button>
+  <div id="boxVoice">
+    <label class="l" for="vName">Voce</label>
+    <select class="inp" id="vName"><option value="">Automatica (la più naturale)</option></select>
+    <label class="l">Velocità</label>
+    <div class="chips" id="vRate" style="max-height:none"><button class="chip" data-r="0.9">Calma</button><button class="chip" data-r="1">Normale</button><button class="chip" data-r="1.12">Grintosa</button></div>
+    <button class="btn full" id="btnVoiceTest" style="margin-top:10px">Prova la voce</button>
+    <p class="sub" style="font-size:13px;margin:8px 0 0">Per una voce più naturale: Impostazioni Android → Sintesi vocale → motore Google → installa la voce italiana di qualità alta.</p>
+  </div>
+  <label class="l">Promemoria palestra</label>
+  <div class="dchips" id="remDays" style="margin:0"></div>
+  <div class="row" style="margin-top:10px"><input class="inp" id="remTime" type="time" value="18:00" style="flex:1"><button class="btn pri" id="btnRem" style="flex:1">Salva promemoria</button></div>
+  <div class="note" id="remStatus" hidden style="margin-top:10px"></div>
   <label class="l">Attrezzi</label>
   <button class="btn full" id="btnMac">I miei attrezzi (aggiungi tapis roulant, macchine nuove…)</button>
   <button class="chip" id="chkWarm" style="margin-top:10px;width:100%;justify-content:space-between"><span>Riscaldamento cardio all'inizio del piano</span><b id="warmVal"></b></button>
@@ -402,7 +416,8 @@ const KEY='gymflow.v1';
 let S={logs:{},plan:null,custom:[],set:{apiKey:'',model:'claude-sonnet-5-5',rest:90,chg:180,tempo:3}};
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);S={...S,...o,set:{...S.set,...(o.set||{})}}}}catch(e){}
 if(!Array.isArray(S.custom))S.custom=[];
-S.set={provider:S.set.apiKey?'claude':'none',gKey:'',gModel:'',warmup:true,...S.set};
+S.set={provider:S.set.apiKey?'claude':'none',gKey:'',gModel:'',warmup:true,voice:true,vRate:1,vName:'',rem:{days:[],time:'18:00'},...S.set};
+if(!S.set.rem||!Array.isArray(S.set.rem.days))S.set.rem={days:[],time:'18:00'};
 refreshCat();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Memoria piena: non riesco a salvare')}};
 const dayLog=k=>S.logs[k]||(S.logs[k]=[]);
@@ -732,10 +747,25 @@ function resize(img,max,q){const s=Math.min(1,max/Math.max(img.width,img.height)
 /* ---------- impostazioni ---------- */
 function rProv(){document.querySelectorAll('#provChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.p===S.set.provider));
   $('#boxClaude').hidden=S.set.provider!=='claude';$('#boxGemini').hidden=S.set.provider!=='gemini';$('#btnTestAI').hidden=S.set.provider==='none';$('#warmVal').textContent=S.set.warmup?'Sì':'No'}
-$('#btnSet').onclick=()=>{$('#apiKey').value=S.set.apiKey;$('#model').value=S.set.model;$('#gKey').value=S.set.gKey;$('#gModel').value=S.set.gModel;rSet();rProv();openSh('#shSet')};
+$('#btnSet').onclick=()=>{rVoice();rRem();if(S.set.voice)loadVoices();$('#apiKey').value=S.set.apiKey;$('#model').value=S.set.model;$('#gKey').value=S.set.gKey;$('#gModel').value=S.set.gModel;rSet();rProv();openSh('#shSet')};
 $('#provChips').onclick=e=>{const c=e.target.closest('[data-p]');if(!c)return;S.set.provider=c.dataset.p;save();rProv()};
 $('#gKey').onchange=e=>{S.set.gKey=e.target.value.trim();S.set.gModel='';$('#gModel').value='';save()};
 $('#gModel').onchange=e=>{S.set.gModel=e.target.value.trim().replace(/^models\//,'');save()};
+function rVoice(){$('#voiceVal').textContent=S.set.voice?'Sì':'No';$('#boxVoice').hidden=!S.set.voice;
+  document.querySelectorAll('#vRate .chip').forEach(c=>c.classList.toggle('on',+c.dataset.r===(S.set.vRate||1)))}
+async function loadVoices(){const sel=$('#vName');let list=[];
+  try{const r=await nat('GymVoice','voices',{});list=(r&&r.voices||[]).map(v=>({id:v.name,label:v.label||v.name}))}
+  catch(e){try{list=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(v=>/^it/i.test(v.lang)).map(v=>({id:v.name,label:v.name}))}catch(e2){}}
+  sel.innerHTML='<option value="">Automatica (la più naturale)</option>'+list.map(v=>`<option value="${esc(v.id)}">${esc(v.label)}</option>`).join('');sel.value=S.set.vName||''}
+$('#chkVoice').onclick=()=>{S.set.voice=!S.set.voice;save();rVoice();if(S.set.voice){loadVoices();say('Ciao! Sono il tuo coach. Ci alleniamo insieme.',true)}};
+$('#vRate').onclick=e=>{const c=e.target.closest('[data-r]');if(!c)return;S.set.vRate=+c.dataset.r;save();rVoice()};
+$('#vName').onchange=e=>{S.set.vName=e.target.value;save()};
+$('#btnVoiceTest').onclick=()=>say(pick(['Forza, ultima serie! Spingi con le gambe e tieni il core attivo.','Ottimo lavoro. Recupera novanta secondi e poi ripartiamo.','Oggi aumentiamo di due chili e mezzo. Te lo sei guadagnato.']),true);
+function rRem(){const r=S.set.rem;$('#remDays').innerHTML=RGG.map((g,i)=>`<button class="day ${r.days.includes(i)?'on':''}" data-rd="${i}"><b style="font-size:16px">${g}</b></button>`).join('');$('#remTime').value=r.time}
+$('#remDays').onclick=e=>{const b=e.target.closest('[data-rd]');if(!b)return;const d=+b.dataset.rd,r=S.set.rem;r.days=r.days.includes(d)?r.days.filter(x=>x!==d):[...r.days,d];save();rRem()};
+$('#remTime').onchange=e=>{S.set.rem.time=e.target.value||'18:00';save()};
+$('#btnRem').onclick=async()=>{const st=$('#remStatus');st.hidden=false;st.style.color='var(--mute)';st.textContent='Imposto i promemoria…';S.set.rem.time=$('#remTime').value||'18:00';save();
+  try{st.textContent=await scheduleReminders();st.style.color='var(--ok)'}catch(e){st.textContent='Non riesco: '+e.message;st.style.color='var(--red)'}};
 $('#chkWarm').onclick=()=>{S.set.warmup=!S.set.warmup;save();rProv()};
 function aiStat(ok,msg){const el=$('#aiStatus');el.hidden=false;el.style.color=ok===null?'var(--mute)':ok?'var(--ok)':'var(--red)';el.textContent=msg}
 $('#btnTestAI').onclick=async()=>{
@@ -787,25 +817,81 @@ function beep(f=880,d=.15,v=.25){try{AC=AC||new (window.AudioContext||window.web
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 
 /* ---------- sessione guidata con timer ---------- */
+/* ---------- funzioni native Android (Capacitor) ---------- */
+function nat(plugin,method,opts){
+  const C=window.Capacitor;if(!C)return Promise.reject(new Error('solo nell\'app Android'));
+  try{
+    if(C.Plugins&&C.Plugins[plugin]&&typeof C.Plugins[plugin][method]==='function')return C.Plugins[plugin][method](opts||{});
+    if(typeof C.nativePromise==='function')return C.nativePromise(plugin,method,opts||{});
+    if(typeof C.registerPlugin==='function'){const pl=C.registerPlugin(plugin);return pl[method](opts||{})}
+  }catch(e){return Promise.reject(e)}
+  return Promise.reject(new Error('funzione non disponibile'));
+}
+/* ---------- voce del coach ---------- */
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const kgTxt=w=>String(Math.round(w*10)/10).replace('.',',')+' chili';
+function webSpeak(t){try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='it-IT';u.rate=S.set.vRate||1;
+  const vs=ss.getVoices().filter(v=>/^it/i.test(v.lang));if(vs.length)u.voice=vs.find(v=>/natural|google|neural|premium|enhanced/i.test(v.name))||vs[0];ss.speak(u)}catch(e){}}
+function say(t,force){if(!t||(!S.set.voice&&!force))return;
+  nat('GymVoice','speak',{text:t,rate:S.set.vRate||1,pitch:1,voice:S.set.vName||''}).catch(()=>webSpeak(t))}
+const V={
+  start:p=>pick(['Iniziamo! ','Si parte! ','Eccoci qua. ','Andiamo! '])+`Oggi ${p.title||'allenamento completo'}: ${p.items.length} esercizi. `+pick(['Concentrati sul movimento, il peso arriva da sé.','Un esercizio alla volta, senza fretta.','Ogni serie fatta bene è un passo avanti.','Diamoci dentro, con calma e testa.']),
+  exIntro:(it,x)=>isCardio(x)?`Riscaldamento: ${x.n}, ${it.reps} minuti a ritmo comodo.`:`${x.n}. ${it.sets} serie da ${it.reps}${x.id==='plank'?' secondi':''}${it.weight?', '+kgTxt(it.weight):''}.`+(it.inc?' '+pick([`Oggi aumentiamo di ${kgTxt(it.inc)}. Te lo sei guadagnato.`,`Più ${kgTxt(it.inc)} rispetto all'ultima volta. Sei pronto.`]):''),
+  setN:(k,n)=>k===n?pick(['Ultima serie. Dai tutto, ma con tecnica.','Ultima serie, chiudiamo bene.','Ultima! Fai vedere di cosa sei capace.']):pick([`Serie ${k} di ${n}.`,`Serie ${k}. Respira e parti.`,`Ecco la serie ${k} di ${n}.`]),
+  go:()=>pick(['Via!','Vai!','Si parte!']),
+  last2:()=>pick(['Ultime due, forza!','Ancora due!','Due ancora, tieni duro!']),
+  rest:s=>pick(['Ottima serie! ','Bravo, così! ','Bene! ','Pulita, ottimo lavoro. ','Ben fatto. '])+`Recupera, ${s} secondi.`,
+  ten:()=>pick(['Dieci secondi. Preparati.','Dieci secondi, torna in posizione.','Mancano dieci secondi.']),
+  hard:()=>pick(['Ok, respira. Ti do trenta secondi in più.','Tranquillo, trenta secondi extra. Non devi sfinirti.']),
+  change:(nx,x,last)=>pick(['Esercizio completato! ','Fatto, grande! ','Anche questo è andato. '])+(last?'Ultimo esercizio: ':'Prossimo: ')+`${x.n}. Hai tre minuti per cambiare attrezzo. `+pick(['Bevi un sorso d\'acqua.','Sciogli un po\' le spalle.','Respira con calma.']),
+  half:()=>pick(['Metà riscaldamento. Bene così.','Sei a metà, ritmo regolare.']),
+  done:(n,sets,vol)=>`Allenamento finito! ${n} esercizi, ${sets} serie`+(vol?`, ${Math.round(vol)} chili sollevati in totale`:'')+'. '+pick(['Grande lavoro, ci vediamo alla prossima.','Oggi hai fatto un passo avanti. Ricordati di bere.','Ottimo. Recupera bene e mangia qualcosa di buono.']),
+  deferred:x=>`Ultimo giro. ${x.n} prima era occupato: guarda se adesso è libero.`
+};
+/* ---------- promemoria palestra ---------- */
+const RGG=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
+const RBODY=['È ora di allenarsi! Apri GymFlow: il piano di oggi è pronto in un attimo.','Oggi tocca alla palestra. Anche una seduta breve conta!','Borraccia, asciugamano e via: oggi si va in palestra.','Il te di domani ringrazia quello che oggi va in palestra.'];
+async function scheduleReminders(){
+  const r=S.set.rem||{days:[],time:'18:00'};
+  const [hh,mm]=(r.time||'18:00').split(':').map(Number);
+  const ids=[0,1,2,3,4,5,6].map(i=>({id:900+i}));
+  try{await nat('LocalNotifications','cancel',{notifications:ids})}catch(e){}
+  if(!r.days.length)return 'Promemoria disattivati.';
+  let perm=null;try{perm=await nat('LocalNotifications','requestPermissions',{})}catch(e){throw new Error('le notifiche funzionano solo nell\'app installata')}
+  if(perm&&perm.display&&perm.display!=='granted')throw new Error('permesso notifiche negato: attivalo in Impostazioni Android > App > GymFlow > Notifiche');
+  // Capacitor: 1 = domenica … 7 = sabato
+  const notifications=r.days.map(d=>({id:900+d,title:'GymFlow',body:pick(RBODY),schedule:{on:{weekday:d===6?1:d+2,hour:hh,minute:mm},allowWhileIdle:true}}));
+  await nat('LocalNotifications','schedule',{notifications});
+  return `Promemoria attivo: ${r.days.slice().sort().map(d=>RGG[d]).join(', ')} alle ${r.time}.`;
+}
+
 let X=null,tick=null,wake=null;
 const PH={prep:['Preparati','Si parte tra'],work:['Esegui','ripetizioni'],rest:['Pausa','recupera'],change:['Cambio attrezzo','almeno 3 minuti']};
 function startSession(){
   if(!S.plan||!S.plan.items.length)return;
   X={items:S.plan.items.map(p=>({...p,done:[]})),idx:0,set:0,phase:'prep',deferred:[],start:Date.now(),fb:null,extra:0};
-  setPhase('prep',5);openSh('#sess');
+  X.intro=true;setPhase('prep',S.set.voice?9:5);openSh('#sess');say(V.start(S.plan)+' Primo esercizio: '+V.exIntro(cur(),exInfo(cur())));
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}
   beep(660,.08,.05);clearInterval(tick);tick=setInterval(loop,200);
 }
 $('#btnStart').onclick=startSession;
 function cur(){return X.items[X.idx]}
-function setPhase(ph,sec){X.phase=ph;X.dur=sec;X.endAt=Date.now()+sec*1000;X.paused=null;X.lastRep=0;X.lastSec=null;
+function setPhase(ph,sec){X.phase=ph;X.dur=sec;X.endAt=Date.now()+sec*1000;X.paused=null;X.lastRep=0;X.lastSec=null;X.spoke={};
+  if(S.set.voice&&X.items[X.idx]){const it=X.items[X.idx],x=exInfo(it);
+    if(ph==='prep'&&!X.intro){if(X.set===0)say(V.exIntro(it,x));else say(V.setN(X.set+1,it.sets))}
+    if(ph==='prep')X.intro=false;
+    if(ph==='work')say(isCardio(x)?'':V.go());
+    if(ph==='rest')say(V.rest(sec));
+    if(ph==='change')say(V.change(it,x,X.idx===X.items.length-1));}
   $('#sFb').hidden=ph!=='rest'||!cur();if(ph==='rest'){$('#sFb').querySelectorAll('button').forEach(b=>b.classList.remove('on'))}drawSess()}
 const timedEx=x=>x.id==='plank'||isCardio(x);
 function workSecs(it){const x=exInfo(it);return isCardio(x)?it.reps*60:x.id==='plank'?it.reps:it.reps*S.set.tempo}
 function loop(){
   if(!X||X.paused!=null||X.phase==='deferred'||X.phase==='done')return;
   const left=(X.endAt-Date.now())/1000;
-  if(X.phase==='work'&&!timedEx(exInfo(cur()))){const rep=Math.min(cur().reps,Math.floor((X.dur-left)/S.set.tempo)+1);if(rep!==X.lastRep){X.lastRep=rep;beep(rep===cur().reps?990:520,.06,.12)}}
+  if(X.phase==='work'&&!timedEx(exInfo(cur()))){const rep=Math.min(cur().reps,Math.floor((X.dur-left)/S.set.tempo)+1);if(rep!==X.lastRep){X.lastRep=rep;beep(rep===cur().reps?990:520,.06,.12);if(cur().reps>=6&&rep===cur().reps-1&&!X.spoke.l2){X.spoke.l2=1;say(V.last2())}}}
+  if(X.phase==='rest'&&left<=10.5&&left>8&&X.dur>15&&!X.spoke.ten){X.spoke.ten=1;say(V.ten())}
+  if(X.phase==='work'&&isCardio(exInfo(cur()))&&left<=X.dur/2&&X.dur>=120&&!X.spoke.half){X.spoke.half=1;say(V.half())}
   const sec=Math.ceil(left);if(sec!==X.lastSec){X.lastSec=sec;if(sec<=3&&sec>0&&X.phase!=='work'){beep(740,.1,.2)}}
   if(left<=0)advance();else drawTime(left);
 }
@@ -831,7 +917,7 @@ function logSet(it){
 }
 $('#sFb').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b||!X.lastEntry)return;const f=b.dataset.f;
   X.lastEntry.sets[X.lastEntry.sets.length-1].f=f;save();$('#sFb').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
-  if(f==='h'){X.endAt+=30000;X.dur+=30;toast('Ok, +30 s di pausa. Niente fretta.')}};
+  if(f==='h'){X.endAt+=30000;X.dur+=30;toast('Ok, +30 s di pausa. Niente fretta.');say(V.hard())}};
 $('#sMain').onclick=()=>{
   if(!X)return;
   if(X.phase==='deferred'){askDeferred();return}
@@ -863,15 +949,17 @@ $('#sX').onclick=()=>{
     {t:'Annulla'}])
 };
 function askDeferred(){
-  const it=X.deferred[0];const nm=exInfo(it).n;
+  const it=X.deferred[0];const nm=exInfo(it).n;say(V.deferred(exInfo(it)));
   const rep=replacement(it,new Set(),new Set([...X.items.map(p=>p.exId),...X.deferred.map(p=>p.exId)]));
   dialog(`Ultimo giro: ${nm}`,`Prima era occupato. Adesso è libero?`,[
     {t:'Sì, lo faccio ora',cls:'pri',f:()=>{X.deferred.shift();X.items.push({...it,done:[]});X.set=0;setPhase('change',S.set.chg)}},
     ...(rep?[{t:'Ancora occupato: fai '+rep.name,f:()=>{X.deferred.shift();X.items.push({...rep,done:[]});X.set=0;setPhase('change',S.set.chg)}}]:[]),
     {t:'Saltalo',f:()=>{X.deferred.shift();if(X.deferred.length)askDeferred();else finish()}}]);
 }
-function finish(){X.phase='done';clearInterval(tick);beep(660,.15,.3);setTimeout(()=>beep(990,.3,.3),180);buzz([100,60,100,60,300]);drawSess()}
-function endSession(){clearInterval(tick);try{wake&&wake.release()}catch(e){}X=null;closeSh('#sess');go('oggi')}
+function finish(){
+  {const L=dayLog(today()).filter(e=>e.sid&&e.sid.startsWith(X.start+'_'));say(V.done(L.length,L.reduce((a,e)=>a+e.sets.length,0),L.reduce((a,e)=>a+entryVol(e),0)))}
+  X.phase='done';clearInterval(tick);beep(660,.15,.3);setTimeout(()=>beep(990,.3,.3),180);buzz([100,60,100,60,300]);drawSess()}
+function endSession(){nat('GymVoice','stop',{}).catch(()=>{});try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}clearInterval(tick);try{wake&&wake.release()}catch(e){}X=null;closeSh('#sess');go('oggi')}
 function askEnd(){if(!X)return;if(X.phase==='done'){endSession();return}dialog('Terminare l\'allenamento?','Le serie già fatte restano salvate nella giornata di oggi.',[{t:'Termina',cls:'red',f:endSession},{t:'Continua'}])}
 $('#sClose').onclick=askEnd;
 function drawTime(left){
