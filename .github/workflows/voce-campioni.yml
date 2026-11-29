@@ -1,0 +1,47 @@
+name: Voci di prova del coach (Qwen3-TTS)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/voce/campioni.py'
+      - '.github/workflows/voce-campioni.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  campioni:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Installa Qwen3-TTS (solo CPU)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox libsox-fmt-all >/dev/null
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -U qwen-tts soundfile
+      - name: Genera le voci di prova
+        run: python tools/voce/campioni.py campioni
+      - name: Unisce le frasi di ogni voce in un unico mp3
+        run: |
+          cd campioni
+          for v in marco_carico sergente giulia_energica; do
+            ls ${v}_*.wav | sort > /dev/null
+            ffmpeg -loglevel error -y -i ${v}_0.wav -i ${v}_1.wav -i ${v}_2.wav \
+              -filter_complex "[0][1][2]concat=n=3:v=0:a=1,apad=pad_dur=0.6[a]" -map "[a]" -b:a 160k ${v}.mp3
+          done
+          ls -la
+      - name: Pubblica le voci da ascoltare dal telefono
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: voce-campioni-${{ github.run_number }}
+          name: Voci di prova del coach ${{ github.run_number }}
+          body: "Tre voci da personal trainer generate con Qwen3-TTS (Apache-2.0). Ascoltale e scegli quella che preferisci."
+          files: |
+            campioni/marco_carico.mp3
+            campioni/sergente.mp3
+            campioni/giulia_energica.mp3
