@@ -8,15 +8,16 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "campioni"
 os.makedirs(OUT, exist_ok=True)
 torch.set_num_threads(os.cpu_count() or 4)
 
+BASE = "Italian man in his late 30s, native Italian speaker from northern Italy, real person talking in a gym, not a narrator or announcer. Arrogant, cold and superior strength coach, unimpressed and slightly sarcastic, low deep voice. "
 VOCI = {
-    "arrogante_sbruffone": "Italian man in his early 30s, native Italian speaker. Cocky, arrogant gym bro personal trainer: smug confident baritone, teasing and provocative, a mocking half-laugh in the voice, loud and punchy, talks down to you to push you harder.",
-    "arrogante_glaciale": "Italian man in his late 30s, native Italian speaker. Arrogant, cold and superior strength coach: low deep voice, slow deliberate pacing, contemptuous and unimpressed, dry sarcasm, commanding authority without shouting.",
-    "arrogante_urlato": "Italian man in his 40s, native Italian speaker. Arrogant, aggressive bodybuilding coach: rough powerful chest voice, shouting, provocative and intimidating, scornful tone, hard emphatic delivery like in a hardcore gym.",
+    "glaciale_naturale": BASE + "Very natural conversational delivery with real breaths, small hesitations and relaxed casual intonation, like talking to someone standing next to him; dry, confident, effortless.",
+    "glaciale_vicino": BASE + "Close to the microphone, quieter and intimate, audible breathing and natural pauses, half-whispered contempt, very human and realistic, like a voice message recorded on a phone.",
+    "glaciale_ironico": BASE + "Natural human speech with a short amused exhale, a faint smirk in the voice, irregular natural rhythm, mocking but warm underneath, speaks casually like a real friend who trains you.",
 }
 FRASI = [
-    "Tutto qui? Pensavo fossi più forte. Ultima serie: fammi vedere qualcosa, spingi!",
-    "Recupera, novanta secondi. E non farmi aspettare.",
-    "Lat machine. Tre serie da dieci, quaranta chili. Oggi più due chili e mezzo: e non voglio sentire lamentele.",
+    "Mh. Tutto qui? Pensavo fossi più forte. Dai... ultima serie. Fammi vedere qualcosa.",
+    "Recupera. Novanta secondi. E non farmi aspettare, eh.",
+    "Lat machine. Tre serie da dieci, quaranta chili. Oggi mettiamo due chili e mezzo in più... e non voglio sentire lamentele.",
 ]
 kw = dict(device_map="cpu", dtype=torch.float32)
 
