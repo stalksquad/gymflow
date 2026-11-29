@@ -44,6 +44,12 @@ jobs:
       - name: Genera il progetto Android
         run: npx expo prebuild --platform android --no-install
 
+      - name: Diagnostica moduli inline
+        run: |
+          sed -n 1,90p node_modules/expo-modules-autolinking/build/commands/mirrorKotlinInlineModulesCommand.js || true
+          echo ---- gradle.properties; cat android/gradle.properties || true
+          echo ---- grep; grep -rn "inlineModules\|InlineModules" android/*.gradle android/gradle.properties android/app/build.gradle node_modules/expo-modules-autolinking/android/expo-gradle-plugin/expo-autolinking-settings-plugin/src/main/kotlin 2>/dev/null | head -40 || true
+
       - name: Compila APK
         run: |
           cd android
