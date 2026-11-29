@@ -72,7 +72,7 @@ export function Stepper({ label, value, onMinus, onPlus }: { label: string; valu
   );
 }
 
-export const Field = React.forwardRef<TextInput, TextInputProps & { label?: string }>(({ label, style, ...p }, ref) => (
+export const Field = React.forwardRef<any, TextInputProps & { label?: string }>(({ label, style, ...p }, ref) => (
   <View style={{ marginTop: S.m }}>
     {label ? <Label>{label}</Label> : null}
     <TextInput ref={ref} placeholderTextColor={C.faint} selectionColor={C.blue} {...p} style={[st.input, style]} />
@@ -141,7 +141,7 @@ export const st = StyleSheet.create({
   sw: { width: 44, height: 26, borderRadius: 13, backgroundColor: C.surface3, padding: 3 },
   knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff' },
   empty: { alignItems: 'center', padding: 28, borderRadius: R.l, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.line },
-  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.55)' },
+  scrim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)' },
   sheet: { marginTop: 'auto', backgroundColor: C.surface, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: S.l + 2, paddingTop: 10 },
   grab: { width: 42, height: 5, borderRadius: 3, backgroundColor: C.line, alignSelf: 'center', marginBottom: 12 },
 });

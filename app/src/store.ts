@@ -123,7 +123,7 @@ export const useStore = create<State>()(
 
 // ---------- selettori e helper sul catalogo ----------
 export const catalog = (custom: Exercise[]): Exercise[] =>
-  BASE.concat(custom.map((x) => ({ rest: x.g === 'cardio' ? 0 : 90, rep: 10, step: 2.5, base: 0, ...x, i: x.i || 'custom', c: x.g === 'cardio', u: x.g === 'cardio' ? x.u || 'livello' : '' })));
+  BASE.concat(custom.map((x) => ({ ...x, rest: x.rest ?? (x.g === 'cardio' ? 0 : 90), rep: x.rep ?? 10, step: x.step ?? 2.5, base: x.base ?? 0, i: x.i || 'custom', c: x.g === 'cardio', u: x.g === 'cardio' ? x.u || 'livello' : '' })));
 
 export function exInfo(exId: string, name: string | undefined, custom: Exercise[]): Exercise {
   return catalog(custom).find((e) => e.id === exId) || { id: exId, n: name || 'Esercizio', g: 'core', i: 'custom', base: 20, step: 2.5, rep: 10, rest: 90 };
