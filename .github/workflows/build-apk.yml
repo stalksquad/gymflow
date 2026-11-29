@@ -2,6 +2,9 @@ name: Crea APK GymFlow
 
 on:
   push:
+    paths-ignore:
+      - 'app/**'
+      - '.github/workflows/build-rn.yml'
   workflow_dispatch:
 
 permissions:

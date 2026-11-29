@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "GymFlow 2",
+    "slug": "gymflow2",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0E1014",
+    "android": {
+      "package": "it.gymflow.next",
+      "versionCode": 1,
+      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#0E1014" },
+      "permissions": ["CAMERA", "VIBRATE", "USE_BIOMETRIC", "USE_FINGERPRINT", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED"]
+    },
+    "plugins": [
+      ["expo-image-picker", { "cameraPermission": "GymFlow usa la fotocamera per riconoscere gli attrezzi e per la foto profilo.", "photosPermission": "GymFlow usa le tue foto per l'immagine del profilo." }],
+      ["expo-local-authentication", { "faceIDPermission": "Sblocca GymFlow con il viso." }],
+      ["expo-notifications", { "color": "#3D6BFF" }]
+    ]
+  }
+}

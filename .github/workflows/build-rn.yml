@@ -1,0 +1,66 @@
+name: Crea APK GymFlow 2 (React Native)
+
+on:
+  push:
+    paths:
+      - 'app/**'
+      - '.github/workflows/build-rn.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      CI: 1
+      EXPO_NO_TELEMETRY: 1
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Installa Expo e le librerie compatibili
+        run: |
+          npm install --no-audit --no-fund
+          npx expo install $(cat deps.txt)
+          npx expo install typescript @types/react -- --save-dev
+          npm ls --depth=0 || true
+
+      - name: Controllo del codice (TypeScript)
+        run: npx tsc --noEmit
+
+      - name: Genera il progetto Android
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Compila APK
+        run: |
+          cd android
+          echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" >> gradle.properties
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+          cp app/build/outputs/apk/release/app-release.apk ../../GymFlow2.apk
+
+      - name: Allega APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GymFlow2-apk
+          path: GymFlow2.apk
+
+      - name: Pubblica APK da scaricare dal telefono
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: gymflow2-build-${{ github.run_number }}
+          name: GymFlow 2 build ${{ github.run_number }}
+          files: GymFlow2.apk
