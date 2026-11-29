@@ -113,8 +113,21 @@ label.l{display:block;font-size:13px;color:var(--mute);margin:14px 0 6px}
 .spin{width:18px;height:18px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp 0.8s linear infinite;display:inline-block}
 @keyframes sp{to{transform:rotate(360deg)}}
 /* profilo e accesso */
-.avatar{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,var(--blue),var(--red));color:#fff;font:800 18px/1 var(--disp);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--yel)}
-.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,var(--blue),var(--red));color:#fff;font:800 18px/1 var(--disp);box-shadow:0 0 0 2.5px var(--yel)}
+.avatar{padding:0;border:0}.avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.pfcam{padding:0;border:0;background:none}
+/* tastierino PIN */
+.pin-dots{display:flex;justify-content:center;gap:18px;margin:22px 0 8px}
+.pin-dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--mute);transition:background .15s,border-color .15s}
+.pin-dots i.on{background:var(--yel);border-color:var(--yel)}
+.pin-dots.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:16px 26px;justify-content:center;margin-top:18px}
+.pad button{width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.07);font:600 30px/1 Inter,sans-serif;display:grid;place-items:center}
+.pad button:active{background:var(--blue)}
+.pad button.ghost{background:none}
+.pad button svg{width:28px;height:28px}
+.authav{margin:0 auto 14px}
 .avatar.big{width:112px;height:112px;font-size:44px;margin:0 auto}
 #auth{position:fixed;inset:0;z-index:80;background:radial-gradient(120% 60% at 50% 0%,#1e2a55,var(--bg) 65%);display:none;overflow:auto;padding:calc(var(--sat) + 40px) 22px calc(var(--sab) + 30px)}
 #auth.on{display:block}
@@ -336,21 +349,28 @@ textarea.inp{height:auto;min-height:96px;padding:12px 14px;resize:vertical;line-
 <!-- accesso -->
 <div id="auth" role="dialog" aria-label="Accesso">
   <div class="authbox">
-    <div class="authlogo" aria-hidden="true"></div>
+    <div id="auHead"><div class="authlogo" aria-hidden="true"></div></div>
     <h2 id="auT">Benvenuto in GymFlow</h2>
     <p class="sub" id="auP">Crea il tuo profilo: lo fai una volta sola.</p>
     <form id="auForm" autocomplete="off">
       <label class="l" for="auUser">Nome utente</label>
-      <input class="inp" id="auUser" autocapitalize="none" autocomplete="username" placeholder="Es. marco">
-      <label class="l" for="auPass">Password</label>
-      <input class="inp" id="auPass" type="password" autocomplete="current-password" placeholder="Almeno 4 caratteri">
-      <div id="auConfBox"><label class="l" for="auPass2">Ripeti password</label>
-      <input class="inp" id="auPass2" type="password" autocomplete="new-password"></div>
+      <input class="inp" id="auUser" autocapitalize="none" autocomplete="off" placeholder="Es. marco">
       <p class="err" id="auErr"></p>
-      <button class="btn pri full" id="auGo" type="submit" style="margin-top:6px">Crea profilo</button>
+      <button class="btn pri full" id="auGo" type="submit" style="margin-top:6px">Continua</button>
     </form>
-    <button class="addfood" id="auForgot" style="display:block;margin:14px auto 0" hidden>Password dimenticata?</button>
-    <p class="sub" style="font-size:13px;margin-top:18px">I dati restano solo su questo telefono. La password protegge l'app da occhi curiosi: non è un account online.</p>
+    <div id="auPin" hidden>
+      <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+      <p class="err" id="pinErr" style="text-align:center"></p>
+      <div class="pad" id="pinPad">
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+        <button class="ghost" data-k="back2" aria-label="Indietro" id="pinBack"></button><button data-k="0">0</button>
+        <button class="ghost" data-k="del" aria-label="Cancella"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-5 6M12 9l5 6"/></svg></button>
+      </div>
+    </div>
+    <button class="addfood" id="auForgot" style="display:block;margin:18px auto 0" hidden>PIN dimenticato?</button>
+    <p class="sub" style="font-size:13px;margin-top:18px">I dati restano solo su questo telefono. Il PIN protegge l'app da occhi curiosi: non è un account online.</p>
   </div>
 </div>
 
@@ -381,13 +401,13 @@ textarea.inp{height:auto;min-height:96px;padding:12px 14px;resize:vertical;line-
   <label class="l">Livello</label>
   <div class="chips" id="pfLvl" style="max-height:none"></div>
   <label class="l">Sicurezza</label>
-  <button class="chip" id="pfLock" style="width:100%;justify-content:space-between"><span>Chiedi la password a ogni apertura</span><b id="pfLockV"></b></button>
-  <div class="row" style="margin-top:10px"><button class="btn" id="pfChPass">Cambia password</button><button class="btn red" id="pfOut">Esci</button></div>
+  <button class="chip" id="pfLock" style="width:100%;justify-content:space-between"><span>Chiedi il PIN a ogni apertura</span><b id="pfLockV"></b></button>
+  <div class="row" style="margin-top:10px"><button class="btn" id="pfChPass">Cambia PIN</button><button class="btn red" id="pfOut">Esci</button></div>
   <div id="pfPassBox" hidden>
-    <label class="l" for="pfOld">Password attuale</label><input class="inp" id="pfOld" type="password">
-    <label class="l" for="pfNew">Nuova password</label><input class="inp" id="pfNew" type="password">
+    <label class="l" for="pfOld">PIN attuale</label><input class="inp" id="pfOld" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off">
+    <label class="l" for="pfNew">Nuovo PIN (4 cifre)</label><input class="inp" id="pfNew" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off">
     <p class="err" id="pfPassErr"></p>
-    <button class="btn pri full" id="pfPassSave">Salva nuova password</button>
+    <button class="btn pri full" id="pfPassSave">Salva nuovo PIN</button>
   </div>
   <button class="btn pri full" style="margin-top:18px" data-close>Fatto</button>
 </div></div>
@@ -891,7 +911,7 @@ $('#apiKey').onchange=e=>{S.set.apiKey=e.target.value.trim();save()};
 $('#model').onchange=e=>{S.set.model=e.target.value;save()};
 $('#btnExp').onclick=async()=>{const d=JSON.stringify({logs:S.logs,diet:S.diet,custom:S.custom,water:S.water,profile:{...S.profile,hash:'',salt:''}});try{await navigator.clipboard.writeText(d);toast('Backup copiato negli appunti')}catch(e){$('#impTxt').style.display='block';$('#impTxt').value=d;toast('Copia il testo qui sotto')}};
 $('#btnImp').onclick=()=>{const t=$('#impTxt');if(t.style.display!=='block'||!t.value.trim()){t.style.display='block';t.value='';t.focus();return}
-  try{const o=JSON.parse(t.value);if(!o.logs)throw 0;if(o.profile&&typeof o.profile==='object'){const keep={user:S.profile.user,salt:S.profile.salt,hash:S.profile.hash};Object.assign(S.profile,o.profile,keep)}if(o.water&&typeof o.water==='object')Object.assign(S.water,o.water);if(o.diet&&Array.isArray(o.diet.days)){S.diet=o.diet;dietInit()}if(Array.isArray(o.custom)){for(const c of o.custom)if(!S.custom.some(x=>x.id===c.id))S.custom.push(c);refreshCat()}for(const k in o.logs){const L=dayLog(k);for(const e of o.logs[k])if(!L.some(x=>x.id===e.id))L.push(e)}save();render();t.value='';t.style.display='none';toast('Backup importato')}catch(e){toast('Backup non valido')}};
+  try{const o=JSON.parse(t.value);if(!o.logs)throw 0;if(o.profile&&typeof o.profile==='object'){const keep={user:S.profile.user,salt:S.profile.salt,hash:S.profile.hash,kind:S.profile.kind};Object.assign(S.profile,o.profile,keep)}if(o.water&&typeof o.water==='object')Object.assign(S.water,o.water);if(o.diet&&Array.isArray(o.diet.days)){S.diet=o.diet;dietInit()}if(Array.isArray(o.custom)){for(const c of o.custom)if(!S.custom.some(x=>x.id===c.id))S.custom.push(c);refreshCat()}for(const k in o.logs){const L=dayLog(k);for(const e of o.logs[k])if(!L.some(x=>x.id===e.id))L.push(e)}save();render();t.value='';t.style.display='none';toast('Backup importato')}catch(e){toast('Backup non valido')}};
 
 /* ---------- dialog ---------- */
 function dialog(t,p,btns){$('#dlgT').textContent=t;$('#dlgP').textContent=p;
@@ -1175,7 +1195,7 @@ $('#dNote').oninput=e=>{S.diet.note=e.target.value;dSave()};
 const GOALS={salute:'Salute generale',dimagrire:'Dimagrire',tonificare:'Tonificare',massa:'Massa muscolare',forza:'Forza'};
 const LVLS={base:'Principiante',medio:'Intermedio',avanzato:'Avanzato'};
 if(!S.profile||typeof S.profile!=='object')S.profile={};
-S.profile={user:'',salt:'',hash:'',lock:false,out:false,name:'',sex:'',birth:'',height:0,weights:[],goal:'salute',level:'medio',photo:'',...S.profile};
+S.profile={user:'',salt:'',hash:'',kind:'',lock:false,out:false,name:'',sex:'',birth:'',height:0,weights:[],goal:'salute',level:'medio',photo:'',...S.profile};
 if(!Array.isArray(S.profile.weights))S.profile.weights=[];
 const PF=S.profile;
 async function pwHash(pw,salt){const t=salt+'|'+pw;
@@ -1186,25 +1206,37 @@ const lastW=()=>PF.weights.length?PF.weights[PF.weights.length-1].kg:0;
 const ageOf=()=>{if(!PF.birth)return 0;const b=parseKey(PF.birth),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))a--;return a>0&&a<120?a:0};
 function avHtml(){return PF.photo?`<img src="${esc(PF.photo)}" alt="">`:esc(initials())}
 function renderAvatar(){$('#btnProf').innerHTML=avHtml()}
-let authMode='new';
-function showAuth(mode){authMode=mode;const nw=mode==='new';
-  $('#auT').textContent=nw?'Benvenuto in GymFlow':`Ciao${PF.name?' '+PF.name.split(' ')[0]:''}!`;
-  $('#auP').textContent=nw?'Crea il tuo profilo: lo fai una volta sola.':'Inserisci la password per entrare.';
-  $('#auConfBox').hidden=!nw;$('#auGo').textContent=nw?'Crea profilo':'Entra';$('#auForgot').hidden=nw;
-  $('#auUser').value=nw?'':PF.user;$('#auPass').value='';$('#auPass2').value='';$('#auErr').textContent='';
-  $('#auPass').setAttribute('autocomplete',nw?'new-password':'current-password');$('#auth').classList.add('on')}
-$('#auForm').addEventListener('submit',async e=>{e.preventDefault();const u=$('#auUser').value.trim(),pw=$('#auPass').value,err=$('#auErr');
-  if(authMode==='new'){
-    if(u.length<2){err.textContent='Scegli un nome utente di almeno 2 caratteri.';return}
-    if(pw.length<4){err.textContent='La password deve avere almeno 4 caratteri.';return}
-    if(pw!==$('#auPass2').value){err.textContent='Le due password non coincidono.';return}
-    PF.user=u;PF.salt=uid()+uid();PF.hash=await pwHash(pw,PF.salt);PF.out=false;if(!PF.name)PF.name=u.charAt(0).toUpperCase()+u.slice(1);save();
-    $('#auth').classList.remove('on');renderAvatar();toast('Profilo creato! Completa i tuoi dati');setTimeout(openProfile,350);
-  }else{
-    if(u.toLowerCase()!==PF.user.toLowerCase()||(await pwHash(pw,PF.salt))!==PF.hash){err.textContent='Nome utente o password non corretti.';$('#auPass').value='';return}
-    PF.out=false;save();$('#auth').classList.remove('on');renderAvatar();render();
-  }});
-$('#auForgot').onclick=()=>{$('#auErr').textContent='';dialog('Password dimenticata?','Puoi impostare nome utente e password nuovi. I tuoi allenamenti, la dieta e il profilo restano dove sono.',[{t:'Imposta nuove credenziali',cls:'pri',f:()=>{PF.hash='';showAuth('new');$('#auUser').value=PF.user}},{t:'Annulla'}])};
+// modalità: 'user' (scegli nome) → 'pin1' (scegli PIN) → 'pin2' (conferma) ; 'login' (sblocco)
+let authMode='user',pinBuf='',pinFirst='';
+function showAuth(mode){authMode=mode;pinBuf='';const err=$('#auErr');err.textContent='';$('#pinErr').textContent='';
+  const isUser=mode==='user';$('#auForm').hidden=!isUser;$('#auPin').hidden=isUser;$('#auForgot').hidden=mode!=='login';
+  $('#auHead').innerHTML=mode==='login'&&PF.user?`<div class="avatar big authav">${avHtml()}</div>`:'<div class="authlogo" aria-hidden="true"></div>';
+  const nm=PF.name?PF.name.split(' ')[0]:PF.user;
+  $('#auT').textContent={user:'Benvenuto in GymFlow',pin1:'Scegli il tuo PIN',pin2:'Conferma il PIN',login:`Ciao ${nm||''}!`.replace(' !','!')}[mode];
+  $('#auP').textContent={user:'Crea il tuo profilo: lo fai una volta sola.',pin1:'4 cifre che userai per sbloccare l\'app.',pin2:'Inseriscilo di nuovo.',login:'Inserisci il PIN per entrare.'}[mode];
+  $('#pinBack').innerHTML=mode==='pin1'||mode==='pin2'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>':'';
+  if(isUser)$('#auUser').value=PF.user||'';drawDots();$('#auth').classList.add('on')}
+function drawDots(){$('#pinDots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('on',i<pinBuf.length))}
+function pinFail(msg){const d=$('#pinDots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');buzz([60,40,60]);$('#pinErr').textContent=msg;pinBuf='';setTimeout(drawDots,250)}
+$('#auForm').addEventListener('submit',e=>{e.preventDefault();const u=$('#auUser').value.trim();
+  if(u.length<2){$('#auErr').textContent='Scegli un nome utente di almeno 2 caratteri.';return}
+  PF.user=u;if(!PF.name)PF.name=u.charAt(0).toUpperCase()+u.slice(1);save();showAuth('pin1')});
+async function pinDone(){
+  const v=pinBuf;
+  if(authMode==='pin1'){pinFirst=v;showAuth('pin2');return}
+  if(authMode==='pin2'){if(v!==pinFirst){pinFirst='';showAuth('pin1');$('#pinErr').textContent='I due PIN non coincidono, riprova.';buzz([60,40,60]);return}
+    const isNew=!PF.hash;PF.salt=uid()+uid();PF.hash=await pwHash(v,PF.salt);PF.kind='pin';PF.out=false;save();
+    $('#auth').classList.remove('on');renderAvatar();render();toast(isNew?'Profilo creato! Completa i tuoi dati':'PIN impostato');if(isNew)setTimeout(openProfile,350);return}
+  if(authMode==='login'){if((await pwHash(v,PF.salt))!==PF.hash){pinFail('PIN errato');return}
+    PF.out=false;save();$('#auth').classList.remove('on');renderAvatar();render()}
+}
+$('#pinPad').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
+  if(k==='del'){pinBuf=pinBuf.slice(0,-1);drawDots();return}
+  if(k==='back2'){if(authMode==='pin2')showAuth('pin1');else if(authMode==='pin1')showAuth('user');return}
+  if(pinBuf.length>=4)return;pinBuf+=k;buzz(8);$('#pinErr').textContent='';drawDots();if(pinBuf.length===4)setTimeout(pinDone,120)};
+document.addEventListener('keydown',e=>{if(!$('#auth').classList.contains('on')||$('#auPin').hidden)return;
+  if(/^[0-9]$/.test(e.key)){const b=$('#pinPad').querySelector(`[data-k="${e.key}"]`);b&&b.click()}else if(e.key==='Backspace'){pinBuf=pinBuf.slice(0,-1);drawDots()}});
+$('#auForgot').onclick=()=>dialog('PIN dimenticato?','Puoi scegliere un PIN nuovo. I tuoi allenamenti, la dieta e il profilo restano dove sono.',[{t:'Scegli un nuovo PIN',cls:'pri',f:()=>{PF.hash='';showAuth('pin1')}},{t:'Annulla'}]);
 /* scheda profilo */
 function openProfile(){renderProfile();openSh('#shProf')}
 $('#btnProf').onclick=openProfile;
@@ -1244,13 +1276,13 @@ $('#pfLvl').onclick=e=>{const c=e.target.closest('[data-v]');if(!c)return;PF.lev
 $('#pfWAdd').onclick=()=>{const v=parseFloat(String($('#pfW').value).replace(',','.'));if(!(v>=30&&v<=300)){toast('Scrivi un peso valido in kg');return}
   const k=today();PF.weights=PF.weights.filter(w=>w.d!==k);PF.weights.push({d:k,kg:Math.round(v*10)/10});PF.weights.sort((a,b)=>a.d<b.d?-1:1);save();renderProfile();toast('Peso registrato')};
 $('#pfLock').onclick=()=>{PF.lock=!PF.lock;save();renderProfile()};
-$('#pfOut').onclick=()=>dialog('Uscire dal profilo?','Per rientrare ti servirà la password. I dati restano sul telefono.',[{t:'Esci',cls:'red',f:()=>{PF.out=true;save();closeSh('#shProf');showAuth('login')}},{t:'Annulla'}]);
+$('#pfOut').onclick=()=>dialog('Uscire dal profilo?','Per rientrare ti servirà il PIN. I dati restano sul telefono.',[{t:'Esci',cls:'red',f:()=>{PF.out=true;save();closeSh('#shProf');showAuth('login')}},{t:'Annulla'}]);
 $('#pfChPass').onclick=()=>{const b=$('#pfPassBox');b.hidden=!b.hidden;$('#pfOld').value='';$('#pfNew').value='';$('#pfPassErr').textContent=''};
-$('#pfPassSave').onclick=async()=>{const e=$('#pfPassErr');if((await pwHash($('#pfOld').value,PF.salt))!==PF.hash){e.textContent='La password attuale non è corretta.';return}
-  const n=$('#pfNew').value;if(n.length<4){e.textContent='La nuova password deve avere almeno 4 caratteri.';return}
-  PF.salt=uid()+uid();PF.hash=await pwHash(n,PF.salt);save();$('#pfPassBox').hidden=true;toast('Password cambiata')};
+$('#pfPassSave').onclick=async()=>{const e=$('#pfPassErr');if((await pwHash($('#pfOld').value,PF.salt))!==PF.hash){e.textContent='Il PIN attuale non è corretto.';return}
+  const n=$('#pfNew').value;if(!/^[0-9]{4}$/.test(n)){e.textContent='Il nuovo PIN deve essere di 4 cifre.';return}
+  PF.salt=uid()+uid();PF.hash=await pwHash(n,PF.salt);PF.kind='pin';save();$('#pfPassBox').hidden=true;toast('PIN cambiato')};
 renderAvatar();
-if(!PF.user||!PF.hash)showAuth('new');else if(PF.out||PF.lock)showAuth('login');
+if(!PF.user)showAuth('user');else if(!PF.hash||PF.kind!=='pin'){showAuth('pin1');$('#auP').textContent='Ora l\'app si sblocca con un PIN di 4 cifre al posto della password.'}else if(PF.out||PF.lock)showAuth('login');
 
 render();
 }
