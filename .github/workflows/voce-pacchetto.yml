@@ -1,0 +1,65 @@
+name: Pacchetto voce del coach (Qwen3-TTS)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/voce/pacchetto.py'
+      - 'tools/voce/copione.json'
+      - '.github/workflows/voce-pacchetto.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  genera:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Installa Qwen3-TTS (solo CPU)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox libsox-fmt-all >/dev/null
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -U qwen-tts soundfile
+      - name: Genera la parte ${{ matrix.parte }}
+        run: python tools/voce/pacchetto.py wav ${{ matrix.parte }} 6
+      - name: Converte in mp3 (voce pulita e compatta)
+        run: |
+          mkdir -p mp3
+          for f in wav/*.wav; do
+            ffmpeg -loglevel error -y -i "$f" -af "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,loudnorm=I=-16:TP=-1.5" -ac 1 -ar 24000 -b:a 64k "mp3/$(basename "${f%.wav}").mp3"
+          done
+          ls mp3 | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voce-${{ matrix.parte }}
+          path: mp3/
+
+  pubblica:
+    needs: genera
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: parti
+          pattern: voce-*
+          merge-multiple: true
+      - name: Crea lo zip
+        run: |
+          ls parti | wc -l
+          cd parti && zip -q ../voce-coach.zip *.mp3
+      - name: Pubblica il pacchetto
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: voce-pacchetto-${{ github.run_number }}
+          name: Pacchetto voce del coach ${{ github.run_number }}
+          body: "Frasi del coach (voce 'glaciale ironico') generate con Qwen3-TTS (Apache-2.0)."
+          files: voce-coach.zip
