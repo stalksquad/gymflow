@@ -5,7 +5,8 @@ import * as Audio from 'expo-audio';
 import { useStore } from './store';
 import { Exercise, Plan, PlanItem } from './types';
 import { pick } from './util';
-import { aiVoiceOn, playFile, stopAiVoice, voiceFile } from './voiceAI';
+import COPIONE from './copione.json';
+import { PACK } from './voicePack';
 
 const A: any = Audio;
 let players: Record<string, any> = {};
@@ -37,21 +38,54 @@ export function buzz(kind: 'light' | 'medium' | 'heavy' | 'success' | 'error' = 
 }
 
 // ---------- voce ----------
+// Il coach parla con frasi registrate (voce "glaciale ironico", generata con Qwen3-TTS) riprodotte in sequenza.
+// Se una frase non è nel pacchetto, l'intera battuta la dice la voce del telefono.
+export type Line = { text: string; clips: string[] };
+const T = COPIONE as Record<string, string>;
+const ln = (...ids: string[]): Line => ({ text: ids.map((i) => T[i] || '').join(' '), clips: ids });
+const txt = (text: string): Line => ({ text, clips: [] });
+const join = (...ls: Line[]): Line => ({ text: ls.map((l) => l.text).join(' '), clips: ([] as string[]).concat(...ls.map((l) => (l.clips.length ? l.clips : ['?']))) });
+const rnd = (prefix: string, n: number) => `${prefix}_${Math.floor(Math.random() * n)}`;
+const nearest = (v: number, opts: number[]) => opts.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
+
 function speakAndroid(text: string) {
   const s = useStore.getState().settings;
   try { Speech.stop(); Speech.speak(text, { language: 'it-IT', rate: s.vRate || 1, pitch: 1, voice: s.vName || undefined }); } catch {}
 }
-/** Parla: voce da personal trainer (Gemini) se attiva e pronta entro 2,5 s, altrimenti la voce del telefono. */
-export function say(text: string, force = false) {
-  const s = useStore.getState().settings;
-  if (!text || (!s.voice && !force)) return;
-  if (!aiVoiceOn()) { speakAndroid(text); return; }
-  let done = false;
-  const t = setTimeout(() => { if (!done) { done = true; speakAndroid(text); } }, 2500);
-  voiceFile(text).then((uri) => { if (!done) { done = true; clearTimeout(t); try { Speech.stop(); } catch {} playFile(uri); } })
-    .catch(() => { if (!done) { done = true; clearTimeout(t); speakAndroid(text); } });
+let token = 0;
+let current: any = null;
+function stopClips() { token++; try { current?.pause?.(); current?.remove?.(); } catch {} current = null; }
+function playClips(srcs: any[]) {
+  stopClips();
+  const my = token;
+  const next = (i: number) => {
+    if (my !== token || i >= srcs.length) return;
+    let advanced = false;
+    const go = () => { if (advanced) return; advanced = true; try { p.remove?.(); } catch {} next(i + 1); };
+    let p: any;
+    try { p = A.createAudioPlayer(srcs[i]); current = p; } catch { return; }
+    try { p.addListener?.('playbackStatusUpdate', (st: any) => { if (st?.didJustFinish) go(); }); } catch {}
+    setTimeout(go, 9000); // sicurezza: una frase non dura mai più di 9 secondi
+    try { p.play(); } catch { go(); }
+  };
+  next(0);
 }
-export const stopVoice = () => { try { Speech.stop(); } catch {} stopAiVoice(); };
+export const hasCoachVoice = () => Object.keys(PACK).length > 0;
+/** Parla: voce reale del coach se il pacchetto ha tutte le frasi, altrimenti la voce del telefono. */
+export function say(line: Line | string, force = false) {
+  const s = useStore.getState().settings;
+  const l = typeof line === 'string' ? txt(line) : line;
+  if (!l.text || (!s.voice && !force)) return;
+  if (s.vEngine === 'coach' && l.clips.length && l.clips.every((c) => PACK[c])) {
+    try { Speech.stop(); } catch {}
+    playClips(l.clips.map((c) => PACK[c]));
+    return;
+  }
+  stopClips();
+  speakAndroid(l.text);
+}
+export const stopVoice = () => { try { Speech.stop(); } catch {} stopClips(); };
+export const coachTest = (): Line => ln('test_0', 'test_1');
 export async function italianVoices() {
   try {
     const v = await Speech.getAvailableVoicesAsync();
@@ -61,53 +95,27 @@ export async function italianVoices() {
   } catch { return []; }
 }
 
-// frasi uguali per tutta la sessione: così si possono preparare in anticipo con la voce IA
-const memo = new Map<string, string>();
-export const resetScript = () => memo.clear();
-const once = (k: string, f: () => string) => { if (!memo.has(k)) memo.set(k, f()); return memo.get(k)!; };
-const hot = () => useStore.getState().settings.grinta !== 'normale';
-
-const kg = (w: number) => String(Math.round(w * 10) / 10).replace('.', ',') + ' chili';
-const firstName = () => (useStore.getState().profile.name || '').split(' ')[0];
+const exName = (x: Exercise): Line => (T['ex_' + x.id] ? ln('ex_' + x.id) : { text: x.n + '.', clips: ['?'] });
 
 export const V = {
-  start: (p: Plan) => once('start', () => {
-    const n = firstName();
-    return pick(n ? [`Iniziamo, ${n}! `, `Ciao ${n}, si parte! `, `Eccoci qua, ${n}. `] : ['Iniziamo! ', 'Si parte! ', 'Eccoci qua. ']) +
-      `Oggi ${p.title || 'allenamento completo'}: ${p.items.length} esercizi. ` +
-      (hot() ? pick(['Oggi si spinge, niente scuse!', 'Testa giù e lavoriamo. Oggi facciamo vedere chi comanda!', 'Ogni ripetizione conta. Andiamo a prenderci il risultato!'])
-        : pick(['Concentrati sul movimento, il peso arriva da sé.', 'Un esercizio alla volta, senza fretta.', 'Ogni serie fatta bene è un passo avanti.']));
-  }),
-  exIntro: (it: PlanItem, x: Exercise) => once(`in:${x.id}:${it.sets}:${it.reps}:${it.weight}`, () =>
-    x.c ? `Riscaldamento: ${x.n}, ${it.reps} minuti a ritmo comodo.`
-      : `${x.n}. ${it.sets} serie da ${it.reps}${x.id === 'plank' ? ' secondi' : ''}${it.weight ? ', ' + kg(it.weight) : ''}.` +
-        (it.inc ? ' ' + pick([`Oggi aumentiamo di ${kg(it.inc)}. Te lo sei guadagnato!`, `Più ${kg(it.inc)} rispetto all'ultima volta. Sei pronto, spingi!`]) : '')),
-  setN: (k: number, n: number) => once(`set:${k}:${n}`, () => k === n
-    ? (hot() ? pick(['Ultima serie! Dai tutto quello che hai!', 'Ultima! Adesso si vede il carattere!', "Ultima serie, svuota il serbatoio!"]) : pick(['Ultima serie. Dai tutto, ma con tecnica.', 'Ultima serie, chiudiamo bene.']))
-    : hot() ? pick([`Serie ${k}! Carica e spingi!`, `Serie ${k} di ${n}. Forza, si riparte!`, `Serie ${k}. Concentrato, andiamo!`]) : pick([`Serie ${k} di ${n}.`, `Serie ${k}. Respira e parti.`])),
-  go: () => once('go', () => hot() ? pick(['Vai! Spingi!', 'Via! Forza!', 'Dai, dai, dai!']) : pick(['Via!', 'Vai!'])),
-  last2: () => once('l2', () => hot() ? pick(['Ultime due! Non mollare adesso!', 'Ancora due! Spingi, spingi!', 'Due! Stringi i denti!']) : pick(['Ultime due, forza!', 'Ancora due!'])),
-  rest: (s: number) => once(`rest:${s}`, () => (hot() ? pick(['Grande serie! ', 'Così si fa! ', 'Bestia! ', 'Pulita e potente! ']) : pick(['Ottima serie! ', 'Bravo, così! ', 'Ben fatto. '])) + `Recupera, ${s} secondi.`),
-  ten: () => once('ten', () => hot() ? pick(['Dieci secondi! In posizione, si riparte!', 'Dieci secondi. Preparati a spingere!']) : pick(['Dieci secondi. Preparati.', 'Mancano dieci secondi.'])),
-  hard: () => once('hard', () => pick(['Ok, respira. Ti do trenta secondi in più.', 'Tranquillo, trenta secondi extra. Recupera bene e poi spacchiamo.'])),
-  change: (x: Exercise, last: boolean) => once(`chg:${x.id}:${last}`, () => (hot() ? pick(['Esercizio distrutto! ', 'Fatto, grande lavoro! ', 'Anche questo è andato, alla grande! ']) : pick(['Esercizio completato! ', 'Fatto, grande! '])) + (last ? 'Ultimo esercizio: ' : 'Prossimo: ') + `${x.n}. Hai tre minuti per cambiare attrezzo. ` + pick(["Bevi un sorso d'acqua.", "Sciogli un po' le spalle.", 'Respira con calma.'])),
-  half: () => once('half', () => pick(['Metà riscaldamento. Bene così.', 'Sei a metà, ritmo regolare.'])),
-  done: (n: number, sets: number, vol: number) => `Allenamento finito! ${n} esercizi, ${sets} serie` + (vol ? `, ${Math.round(vol)} chili sollevati in totale` : '') + '. ' + (hot() ? pick(['Oggi hai spaccato. Sono fiero di te!', 'Missione compiuta, campione! Ora recupera e bevi.']) : pick(['Grande lavoro, ci vediamo alla prossima.', 'Ottimo. Recupera bene e mangia qualcosa di buono.'])),
-  deferred: (x: Exercise) => `Ultimo giro. ${x.n} prima era occupato: guarda se adesso è libero.`,
+  start: (_p: Plan): Line => ln(rnd('start', 4)),
+  exIntro: (it: PlanItem, x: Exercise): Line => {
+    if (x.c) return ln('cardio_' + nearest(it.reps, [...Array(16)].map((_, i) => i + 5).concat([25, 30])));
+    if (x.id === 'plank') return join(ln('ex_plank'), ln('plank_' + nearest(it.reps, [20, 30, 40, 45, 50, 60, 90])));
+    const sets = Math.max(2, Math.min(5, it.sets)), reps = Math.max(5, Math.min(20, it.reps));
+    const parts = [exName(x), sets === it.sets && reps === it.reps ? ln(`scheme_${sets}_${reps}`) : txt(`${it.sets} serie da ${it.reps}.`)];
+    if (it.inc) parts.push(ln('inc_' + nearest(it.inc, [1, 2, 2.5, 5])));
+    return join(...parts);
+  },
+  setN: (k: number, n: number): Line => (k === n ? ln(rnd('lastset', 4)) : T[`set_${k}_${n}`] ? ln(`set_${k}_${n}`) : txt(`Serie ${k} di ${n}.`)),
+  go: (): Line => ln(rnd('go', 4)),
+  last2: (): Line => ln(rnd('last2', 4)),
+  rest: (s: number): Line => ln(rnd('praise', 6), 'rest_' + Math.max(45, Math.min(270, Math.round(s / 15) * 15))),
+  ten: (): Line => ln(rnd('ten', 3)),
+  hard: (): Line => ln(rnd('hard', 2)),
+  change: (x: Exercise, last: boolean): Line => join(ln(last ? 'chg_last' : rnd('chg', 3)), exName(x), ln(rnd('chgtail', 3))),
+  half: (): Line => ln(rnd('half', 2)),
+  done: (_n: number, _sets: number, _vol: number): Line => ln(rnd('done', 4)),
+  deferred: (x: Exercise): Line => join(ln('deferred'), exName(x)),
+  firstEx: (it: PlanItem, x: Exercise): Line => join(ln('first'), V.exIntro(it, x)),
 };
-
-/** Tutte le frasi prevedibili della sessione, da preparare in anticipo con la voce IA. */
-export function sessionScript(p: Plan, info: (it: PlanItem) => Exercise) {
-  resetScript();
-  const out: string[] = [];
-  const first = p.items[0];
-  if (first) out.push(V.start(p) + ' Primo esercizio: ' + V.exIntro(first, info(first)));
-  out.push(V.go(), V.last2(), V.ten());
-  p.items.forEach((it, i) => {
-    const x = info(it);
-    if (i > 0) { out.push(V.change(x, i === p.items.length - 1)); out.push(V.exIntro(it, x)); }
-    if (!x.c) { out.push(V.rest(it.rest)); for (let k = 2; k <= it.sets; k++) out.push(V.setN(k, it.sets)); }
-  });
-  out.push(V.hard());
-  return [...new Set(out)];
-}

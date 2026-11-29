@@ -7,9 +7,8 @@ import { GROUPS, groupColor } from '../catalog';
 import { ExIcon } from '../components/ExerciseRow';
 import { Icon, MachineIcon } from '../components/Icons';
 import { Btn, Card, Chip, Chips, Field, H1, H2, IconBtn, Label, Row, Sheet, Small, Stepper, Toggle, toast } from '../components/ui';
-import { italianVoices, say } from '../media';
+import { coachTest, hasCoachVoice, italianVoices, say } from '../media';
 import { scheduleReminders } from '../notify';
-import { clearVoiceCache, playFile, TRAINER_VOICES, voiceFile } from '../voiceAI';
 import { catalog, useStore } from '../store';
 import { C, F, R } from '../theme';
 import { GroupId, IconId } from '../types';
@@ -34,8 +33,6 @@ export default function Settings({ navigation }: any) {
   const [macOpen, setMacOpen] = useState(false);
   const [mac, setMac] = useState<{ n: string; g: GroupId; i: IconId; base: string }>({ n: '', g: 'cardio', i: 'treadmill', base: '6' });
   const [imp, setImp] = useState<string | null>(null);
-  const [vBusy, setVBusy] = useState(false);
-  const [vStat, setVStat] = useState('');
 
   useEffect(() => { if (s.voice) italianVoices().then(setVoices); }, [s.voice]);
 
@@ -93,32 +90,19 @@ export default function Settings({ navigation }: any) {
         </Section>
 
         <Section title="Voce del coach">
-          <Toggle title="Il coach parla durante il timer" sub="Annuncia esercizi, serie e pause e ti incita a spingere" value={s.voice} onPress={() => { set({ voice: !s.voice }); if (!s.voice) setTimeout(() => say('Ciao! Sono il tuo coach. Oggi si spinge!', true), 200); }} />
+          <Toggle title="Il coach parla durante il timer" sub="Annuncia esercizi, serie e pause e ti incita a spingere" value={s.voice} onPress={() => { set({ voice: !s.voice }); if (!s.voice) setTimeout(() => say(coachTest(), true), 200); }} />
           {s.voice ? (
             <>
               <Label style={{ marginTop: 12 }}>Tipo di voce</Label>
               <Chips>
+                <Chip title="Coach (voce reale)" on={s.vEngine === 'coach'} onPress={() => { set({ vEngine: 'coach' }); setTimeout(() => say(coachTest(), true), 150); }} />
                 <Chip title="Voce del telefono" on={s.vEngine === 'android'} onPress={() => set({ vEngine: 'android' })} />
-                <Chip title="Personal trainer (Gemini)" on={s.vEngine === 'gemini'} onPress={() => set({ vEngine: 'gemini' })} />
               </Chips>
-              {s.vEngine === 'gemini' ? (
+              {s.vEngine === 'coach' ? (
                 <>
-                  {!s.gKey ? <Small style={{ marginTop: 8, color: C.red }}>Serve la chiave Gemini: inseriscila qui sopra in Intelligenza artificiale (scegli Gemini). Senza chiave il coach usa la voce del telefono.</Small> : null}
-                  <Label style={{ marginTop: 12 }}>Personal trainer</Label>
-                  <Chips>{TRAINER_VOICES.map((v) => <Chip key={v.id} title={v.label} on={s.vAi === v.id} onPress={() => set({ vAi: v.id })} />)}</Chips>
-                  <Label style={{ marginTop: 12 }}>Grinta</Label>
-                  <Chips>{([['normale', 'Motivante'], ['alta', 'Carica'], ['sergente', 'Sergente']] as const).map(([k, l]) => <Chip key={k} title={l} on={s.grinta === k} onPress={() => set({ grinta: k })} />)}</Chips>
-                  <Btn title="Ascolta il personal trainer" icon="music" kind="primary" busy={vBusy} style={{ marginTop: 12 }} onPress={async () => {
-                    setVBusy(true); setVStat('Genero la voce…');
-                    try {
-                      const uri = await voiceFile(s.grinta === 'sergente' ? 'Forza! Ultima serie! Spingi, spingi, non mollare adesso!' : s.grinta === 'alta' ? 'Dai che ci siamo! Ultima serie, spingi con tutto quello che hai!' : 'Ottimo lavoro. Ultima serie, spingi con calma e controllo.');
-                      playFile(uri); setVStat('');
-                    } catch (e: any) { setVStat('Non riesco a generare la voce: ' + e.message); }
-                    finally { setVBusy(false); }
-                  }} />
-                  {vStat ? <Small style={{ marginTop: 8 }}>{vStat}</Small> : null}
-                  <Small style={{ marginTop: 8 }}>Le frasi vengono create da Gemini e salvate sul telefono: la prima volta servono internet e qualche secondo, poi sono immediate anche offline. Se una frase non è pronta in tempo, parla la voce del telefono.</Small>
-                  <Btn title="Cancella le frasi salvate" small kind="ghost" onPress={() => { clearVoiceCache(); toast('Frasi cancellate: verranno rigenerate'); }} style={{ marginTop: 4, alignSelf: 'flex-start' }} />
+                  <Small style={{ marginTop: 8 }}>Il coach ha una voce maschile, glaciale e un po' arrogante, registrata in anticipo: funziona anche senza internet. Per gli attrezzi che aggiungi tu, il nome lo dice la voce del telefono.</Small>
+                  {!hasCoachVoice() ? <Small style={{ marginTop: 6, color: C.red }}>Il pacchetto voce non è incluso in questa versione: per ora parla la voce del telefono.</Small> : null}
+                  <Btn title="Ascolta il coach" icon="music" kind="primary" style={{ marginTop: 12 }} onPress={() => say(coachTest(), true)} />
                 </>
               ) : (
                 <>
@@ -128,7 +112,6 @@ export default function Settings({ navigation }: any) {
                     {voices.map((v) => <Chip key={v.id} title={v.label} on={s.vName === v.id} onPress={() => { set({ vName: v.id }); setTimeout(() => say('Ecco come suono. Andiamo!', true), 100); }} />)}
                   </Chips>
                   <Btn title="Prova la voce" icon="music" style={{ marginTop: 12 }} onPress={() => say('Forza, ultima serie! Spingi con le gambe e tieni il core attivo.', true)} />
-                  <Small style={{ marginTop: 8 }}>Per una voce più naturale: Impostazioni Android → Sintesi vocale → motore Google → installa la voce italiana di qualità alta.</Small>
                 </>
               )}
               <Label style={{ marginTop: 12 }}>Velocità (voce del telefono)</Label>

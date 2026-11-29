@@ -9,8 +9,7 @@ import { ExIcon } from '../components/ExerciseRow';
 import { Icon, MachineIcon } from '../components/Icons';
 import { Btn, Small, toast } from '../components/ui';
 import { groupColor } from '../catalog';
-import { beep, buzz, initAudio, say, sessionScript, stopVoice, V } from '../media';
-import { aiVoiceOn, prefetch } from '../voiceAI';
+import { beep, buzz, initAudio, say, stopVoice, V } from '../media';
 import { entryVol, exInfo, useStore } from '../store';
 import { C, F, R } from '../theme';
 import { PlanItem } from '../types';
@@ -49,11 +48,10 @@ export default function Session({ navigation }: any) {
       items: plan.items.map((p) => ({ ...p, done: 0 })), idx: 0, set: 0, phase: 'prep', dur: 0, endAt: 0, paused: null,
       deferred: [], start: Date.now(), extra: 0, lastRep: 0, lastSec: null, spoke: {}, stopLeft: 0, intro: true, fb: null,
     };
-    setPhase('prep', settings.voice ? 9 : 5);
-    // frasi della sessione: la prima subito, le altre preparate in sottofondo con la voce IA
-    const script = sessionScript(plan, info);
-    say(script[0]);
-    if (aiVoiceOn()) prefetch(script.slice(1));
+    setPhase('prep', settings.voice ? 12 : 5);
+    const first = xr.current.items[0];
+    say(V.start(plan));
+    setTimeout(() => say(V.firstEx(first, info(first))), 3800);
     beep('tick');
     const iv = setInterval(loop, 200);
     return () => { clearInterval(iv); stopVoice(); };

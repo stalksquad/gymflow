@@ -11,7 +11,7 @@ const emptyWeek = (): Meal[][] => [...Array(7)].map(() => DEFAULT_MEALS.map((n) 
 export const DEFAULT_SETTINGS: Settings = {
   provider: 'none', apiKey: '', model: 'claude-sonnet-5-5', gKey: '', gModel: '',
   rest: 90, chg: 180, tempo: 3, warmup: true, voice: true, vRate: 1, vName: '',
-  remDays: [], remTime: '18:00', tiltInvert: false, theme: 'light', vEngine: 'android', vAi: 'Fenrir', grinta: 'alta', gTtsModel: '',
+  remDays: [], remTime: '18:00', tiltInvert: false, theme: 'light', vEngine: 'coach', vPackV: 1,
 };
 export const DEFAULT_PROFILE: Profile = {
   user: '', salt: '', hash: '', kind: '', lock: false, bio: false, out: false, name: '', sex: '', birth: '',
@@ -113,7 +113,8 @@ export const useStore = create<State>()(
       merge: (persisted: any, current) => ({
         ...current,
         ...(persisted || {}),
-        settings: { ...DEFAULT_SETTINGS, ...(persisted?.settings || {}) },
+        // alla prima apertura con il pacchetto voce passa alla voce reale del coach
+        settings: { ...DEFAULT_SETTINGS, ...(persisted?.settings || {}), ...(persisted?.settings?.vPackV ? {} : { vEngine: 'coach', vPackV: 1 }) },
         profile: { ...DEFAULT_PROFILE, ...(persisted?.profile || {}) },
         diet: persisted?.diet?.days?.length === 7 ? persisted.diet : current.diet,
       }),

@@ -69,10 +69,8 @@ export interface Settings {
   remTime: string;
   tiltInvert: boolean;
   theme: 'light' | 'dark' | 'system';
-  vEngine: 'android' | 'gemini';
-  vAi: string;
-  grinta: 'normale' | 'alta' | 'sergente';
-  gTtsModel: string;
+  vEngine: 'android' | 'coach';
+  vPackV: number;
 }
 
 export type Goal = 'salute' | 'dimagrire' | 'tonificare' | 'massa' | 'forza';
