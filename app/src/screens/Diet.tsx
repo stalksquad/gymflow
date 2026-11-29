@@ -27,8 +27,8 @@ export default function Diet() {
       <Small style={{ marginBottom: 12 }}>Il tuo piano alimentare della settimana. Tutto resta salvato sul telefono.</Small>
       <View style={{ flexDirection: 'row', gap: 6, marginBottom: 14 }}>
         {GG_LUN.map((g, i) => (
-          <Pressable key={g} onPress={() => setDay(i)} style={{ flex: 1, backgroundColor: i === day ? C.blue : C.surface, borderRadius: R.m, paddingVertical: 10, alignItems: 'center' }}>
-            <Text style={{ fontFamily: F.display, fontSize: 17, color: i === todayIdx && i !== day ? C.yellow : C.ink }}>{g}</Text>
+          <Pressable key={g} onPress={() => setDay(i)} style={{ flex: 1, backgroundColor: i === day ? C.accent : C.surface, borderRadius: R.m, paddingVertical: 10, alignItems: 'center' }}>
+            <Text style={{ fontFamily: F.display, fontSize: 17, color: i === todayIdx && i !== day ? C.accent : C.ink }}>{g}</Text>
             <View style={{ width: 6, height: 6, borderRadius: 3, marginTop: 3, backgroundColor: count(i) ? C.red : 'transparent' }} />
           </Pressable>
         ))}

@@ -46,9 +46,9 @@ export default function History() {
         {days.map((d) => {
           const k = dkey(d), on = k === selDay, has = (logs[k] || []).length > 0;
           return (
-            <Pressable key={k} onPress={() => setSel(k)} style={{ flex: 1, backgroundColor: on ? C.blue : C.surface, borderRadius: R.m, paddingVertical: 8, alignItems: 'center' }}>
+            <Pressable key={k} onPress={() => setSel(k)} style={{ flex: 1, backgroundColor: on ? C.accent : C.surface, borderRadius: R.m, paddingVertical: 8, alignItems: 'center' }}>
               <Text style={{ fontFamily: F.body, fontSize: 12, color: on ? '#DFE6FF' : C.mute }}>{GG[d.getDay()]}</Text>
-              <Text style={{ fontFamily: F.display, fontSize: 22, color: k === t && !on ? C.yellow : C.ink }}>{d.getDate()}</Text>
+              <Text style={{ fontFamily: F.display, fontSize: 22, color: k === t && !on ? C.accent : C.ink }}>{d.getDate()}</Text>
               <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: has ? C.red : 'transparent' }} />
             </Pressable>
           );
@@ -60,7 +60,7 @@ export default function History() {
             <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={{ width: 34, fontFamily: F.body, fontSize: 13, color: C.mute }}>{GG[d.getDay()]}</Text>
               <View style={{ flex: 1, height: 10, borderRadius: 9, backgroundColor: C.surface2, overflow: 'hidden' }}>
-                <View style={{ width: `${(vols[i] / mx) * 100}%`, height: 10, borderRadius: 9, backgroundColor: C.blue }} />
+                <View style={{ width: `${(vols[i] / mx) * 100}%`, height: 10, borderRadius: 9, backgroundColor: C.accent }} />
               </View>
               <Text style={{ width: 74, textAlign: 'right', fontFamily: F.body, fontSize: 13, color: C.mute }}>{vols[i] ? fmtKg(vols[i]) + ' kg' : 'riposo'}</Text>
             </View>

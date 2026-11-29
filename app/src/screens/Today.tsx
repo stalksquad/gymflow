@@ -1,13 +1,12 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import ExerciseSheet, { SheetMode } from '../components/ExerciseSheet';
 import { Badge, ExerciseRow, Meta } from '../components/ExerciseRow';
 import { Icon } from '../components/Icons';
-import { Empty, H1, Small } from '../components/ui';
+import { Empty, H2, Small } from '../components/ui';
 import WaterCard from '../components/WaterCard';
 import { entryVol, exInfo, sessionsOf, useStore } from '../store';
-import { C, F, R } from '../theme';
+import { C, F } from '../theme';
 import { Entry } from '../types';
 import { fmtKg, parseKey, today } from '../util';
 import Shell from './Shell';
@@ -29,23 +28,6 @@ export function entryRowProps(e: Entry, day: string, logs: Record<string, Entry[
   return { x, title: e.name || x.n, meta: <><Meta>{qty}</Meta>{cmp}</>, value: wMax ? fmtKg(wMax) : '—', unit, photo: e.photo };
 }
 
-function Action({ title, sub, icon, onPress, bg, wide }: { title: string; sub: string; icon: string; onPress: () => void; bg?: string; wide?: boolean }) {
-  const inner = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, minHeight: 76 }}>
-      <Icon name={icon} size={28} color="#fff" />
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: F.semibold, fontSize: 15.5, color: '#fff' }}>{title}</Text>
-        <Text style={{ fontFamily: F.body, fontSize: 13, color: 'rgba(255,255,255,0.78)' }}>{sub}</Text>
-      </View>
-    </View>
-  );
-  return (
-    <Pressable onPress={onPress} android_ripple={{ color: 'rgba(255,255,255,0.12)' }} style={{ flexBasis: wide ? '100%' : '48%', flexGrow: 1, borderRadius: R.l, overflow: 'hidden', backgroundColor: bg }}>
-      {wide ? <LinearGradient colors={['#26315C', '#3D1F2A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>{inner}</LinearGradient> : inner}
-    </Pressable>
-  );
-}
-
 export default function Today({ navigation }: any) {
   const logs = useStore((s) => s.logs);
   const custom = useStore((s) => s.custom);
@@ -58,29 +40,50 @@ export default function Today({ navigation }: any) {
     [String(L.reduce((a, e) => a + e.sets.length, 0)), 'serie'],
     [vol >= 10000 ? fmtKg(vol / 1000) + 'k' : fmtKg(vol), 'kg sollevati'],
   ];
+  const plan = useStore((st) => st.plan);
+  const settings = useStore((st) => st.settings);
+  const hasPlan = !!plan && plan.date === k && plan.items.length > 0;
+  const mins = hasPlan ? Math.round((plan!.items.reduce((a, it) => a + (exInfo(it.exId, it.name, custom).c ? it.reps * 60 : it.sets * (it.reps * settings.tempo + it.rest)), 0) + (plan!.items.length - 1) * settings.chg) / 60) : 0;
+  const incs = hasPlan ? plan!.items.filter((i) => i.inc) : [];
   return (
     <Shell>
-      <H1 style={{ marginTop: 6 }}>Allenamento di oggi</H1>
-      <Small style={{ marginBottom: 14 }}>Registra cosa fai: foto dell'attrezzo o nome e peso.</Small>
-      <View style={{ flexDirection: 'row', gap: 10, marginBottom: 14 }}>
+      <View style={{ backgroundColor: C.hero, borderRadius: 22, padding: 18, overflow: 'hidden', marginTop: 6 }}>
+        <View style={{ position: 'absolute', right: -34, top: -14, width: 170, height: 170, borderRadius: 85, borderWidth: 18, borderColor: C.accent }} />
+        <View style={{ position: 'absolute', right: 16, top: 32, width: 76, height: 76, borderRadius: 38, borderWidth: 10, borderColor: C.heroLine }} />
+        <Text style={{ fontFamily: F.semibold, fontSize: 12, letterSpacing: 1.5, color: '#FFB394' }}>{hasPlan ? 'PIANO DI OGGI' : 'NESSUN PIANO PER OGGI'}</Text>
+        <Text style={{ fontFamily: F.displayHeavy, fontSize: 44, lineHeight: 44, color: C.heroInk, textTransform: 'uppercase', marginTop: 6, maxWidth: 230 }} numberOfLines={2}>{hasPlan ? plan!.title : 'Che si fa oggi?'}</Text>
+        <Text style={{ fontFamily: F.body, fontSize: 13, color: C.heroMute, marginTop: 10 }}>
+          {hasPlan ? `${plan!.items.length} esercizi  ·  ≈ ${mins} min${incs.length ? `  ·  +${fmtKg(incs[0].inc)} kg su ${exInfo(incs[0].exId, incs[0].name, custom).n.split(' ')[0]}` : ''}` : 'Il coach guarda cosa hai fatto e ti prepara la scheda.'}
+        </Text>
+        <Pressable onPress={() => hasPlan ? navigation.navigate('Session') : navigation.navigate('Piano', { autogen: Date.now() })} android_ripple={{ color: 'rgba(255,255,255,0.2)' }}
+          style={{ marginTop: 16, height: 54, borderRadius: 14, backgroundColor: C.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, overflow: 'hidden' }}>
+          <Icon name={hasPlan ? 'play' : 'spark'} size={18} color="#fff" fill={hasPlan ? '#fff' : undefined} stroke={hasPlan ? 0 : 2} />
+          <Text style={{ fontFamily: F.bold, fontSize: 16, color: '#fff' }}>{hasPlan ? 'Inizia allenamento' : 'Genera il piano di oggi'}</Text>
+        </Pressable>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 10, marginVertical: 14 }}>
         {stats.map(([v, l]) => (
-          <View key={l} style={{ flex: 1, backgroundColor: C.surface, borderRadius: R.l, padding: 14 }}>
-            <Text style={{ fontFamily: F.display, fontSize: 30, color: C.ink }}>{v}</Text>
+          <View key={l} style={{ flex: 1, backgroundColor: C.surface, borderRadius: 16, padding: 12 }}>
+            <Text style={{ fontFamily: F.displayHeavy, fontSize: 30, color: C.ink, lineHeight: 32 }}>{v}</Text>
             <Small>{l}</Small>
           </View>
         ))}
       </View>
       <WaterCard />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 18 }}>
-        <Action title="Foto attrezzo" sub="Lo riconosce l'IA" icon="camera" bg={C.blue} onPress={() => setMode({ kind: 'new', photo: true })} />
-        <Action title="Inserisci a mano" sub="Nome e peso" icon="plus" bg={C.surface2} onPress={() => setMode({ kind: 'new' })} />
-        <Action wide title="Non ho voglia di pensare" sub="Genera il piano di oggi e avvia il timer guidato" icon="spark" onPress={() => navigation.navigate('Piano', { autogen: Date.now() })} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, marginBottom: 10, gap: 8 }}>
+        <H2 style={{ flex: 1 }}>Fatto oggi</H2>
+        <Pressable onPress={() => setMode({ kind: 'new', photo: true })} accessibilityLabel="Foto attrezzo" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 40, borderRadius: 20, backgroundColor: C.surface }}>
+          <Icon name="camera" size={18} color={C.ink} /><Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: C.ink }}>Foto</Text>
+        </Pressable>
+        <Pressable onPress={() => setMode({ kind: 'new' })} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 40, borderRadius: 20, backgroundColor: C.ink }}>
+          <Icon name="plus" size={18} color={C.bg} /><Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: C.bg }}>Aggiungi</Text>
+        </Pressable>
       </View>
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 8 }}>
         {L.length ? [...L].reverse().map((e) => {
           const p = entryRowProps(e, k, logs, custom);
           return <ExerciseRow key={e.id} {...p} onPress={() => setMode({ kind: 'edit', day: k, entryId: e.id })} />;
-        }) : <Empty text={"Nessun esercizio ancora oggi.\nScatta una foto all'attrezzo o inseriscilo a mano."} />}
+        }) : <Empty text={"Nessun esercizio ancora oggi.\nScatta una foto all'attrezzo o aggiungilo a mano."} />}
       </View>
       <ExerciseSheet mode={mode} onClose={() => setMode(null)} />
     </Shell>

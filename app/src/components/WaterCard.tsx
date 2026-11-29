@@ -89,12 +89,12 @@ export default function WaterCard() {
         <View>
           <Small>Acqua di oggi</Small>
           <Text style={{ color: C.ink }}>
-            <Text style={{ fontFamily: F.displayHeavy, fontSize: 36 }}>{fmtKg((n * ML) / 1000)} L</Text>
+            <Text style={{ fontFamily: F.displayHeavy, fontSize: 30 }}>{fmtKg((n * ML) / 1000)} L</Text>
             <Text style={{ fontFamily: F.body, fontSize: 14, color: C.mute }}>  di 3,5 L</Text>
           </Text>
         </View>
-        <View style={{ backgroundColor: 'rgba(79,209,255,0.15)', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99 }}>
-          <Text style={{ color: '#8EE6FF', fontFamily: F.semibold, fontSize: 13 }}>{Math.round((n / N) * 100)}%</Text>
+        <View style={{ backgroundColor: C.blueSoft, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99 }}>
+          <Text style={{ color: C.mode === 'light' ? '#1E4FD6' : '#8EB4FF', fontFamily: F.semibold, fontSize: 13 }}>{Math.round((n / N) * 100)}%</Text>
         </View>
       </View>
       <View style={{ height: 8, backgroundColor: C.surface2, borderRadius: 9, marginVertical: 12, overflow: 'hidden' }}>
@@ -114,16 +114,16 @@ export default function WaterCard() {
                     <Stop offset="1" stopColor="#2F8CFF" stopOpacity={0.95} />
                   </LinearGradient>
                 </Defs>
-                <Rect x={21} y={2} width={18} height={10} rx={3} fill={on ? '#3D9BFF' : C.line} />
-                <Path d={BOTTLE} fill="rgba(255,255,255,0.035)" />
+                <Rect x={21} y={2} width={18} height={10} rx={3} fill={on ? C.accent : C.surface3} />
+                <Path d={BOTTLE} fill={C.surface2} />
                 {P.lv[i] > 0.01 ? (
                   <>
                     <Path d={surface(i) + 'L64 160L-4 160Z'} fill={`url(#wg${i})`} clipPath={`url(#wc${i})`} />
                     <Path d={surface(i)} fill="none" stroke="#E9FBFF" strokeOpacity={0.7} strokeWidth={1.6} clipPath={`url(#wc${i})`} />
                   </>
                 ) : null}
-                <Path d={BOTTLE} fill="none" stroke={on ? C.water : '#3A4150'} strokeWidth={2.4} />
-                <Path d="M16 52v62" stroke="#fff" strokeOpacity={0.16} strokeWidth={3} strokeLinecap="round" />
+                <Path d={BOTTLE} fill="none" stroke={on ? C.ink : C.faint} strokeWidth={2} />
+                <Path d="M16 52v62" stroke="#fff" strokeOpacity={0.3} strokeWidth={3} strokeLinecap="round" />
               </Svg>
               <Text style={{ fontSize: 10.5, color: C.mute, fontFamily: F.body, marginTop: 2 }}>{(i + 1) * ML >= 1000 ? fmtKg(((i + 1) * ML) / 1000) + ' L' : (i + 1) * ML + ' ml'}</Text>
             </Pressable>

@@ -72,7 +72,7 @@ export default function Plan({ navigation, route }: any) {
         {plan ? `${plan.date !== today() ? 'Piano di un altro giorno · ' : ''}${items.length} esercizi · circa ${Math.round(tot / 60)} minuti · ${plan.by === 'ai' ? 'creato da ' + (plan.ai || 'IA') : 'coach integrato'}` : 'Premi Genera: il coach guarda cosa hai fatto e propone la seduta di oggi.'}
       </Small>
       {busy ? (
-        <Card style={{ alignItems: 'center', padding: 28 }}><ActivityIndicator color={C.yellow} size="large" /><Body style={{ marginTop: 10, color: C.mute }}>Preparo la scheda di oggi…</Body></Card>
+        <Card style={{ alignItems: 'center', padding: 28 }}><ActivityIndicator color={C.accent} size="large" /><Body style={{ marginTop: 10, color: C.mute }}>Preparo la scheda di oggi…</Body></Card>
       ) : (
         <View style={{ gap: 10 }}>
           {items.length ? items.map((p, i) => {

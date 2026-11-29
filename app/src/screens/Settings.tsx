@@ -55,6 +55,13 @@ export default function Settings({ navigation }: any) {
         <H1 style={{ fontSize: 28 }}>Impostazioni</H1>
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: ins.bottom + 30 }} keyboardShouldPersistTaps="handled">
+        <Section title="Aspetto">
+          <Small>Sfondo dell'app: bianco, nero, oppure come il tema del telefono.</Small>
+          <Chips style={{ marginTop: 10 }}>
+            {([['light', 'Sfondo bianco'], ['dark', 'Sfondo nero'], ['system', 'Come il telefono']] as const).map(([k, l]) => <Chip key={k} title={l} on={s.theme === k} onPress={() => set({ theme: k })} />)}
+          </Chips>
+        </Section>
+
         <Section title="Intelligenza artificiale">
           <Small>Senza IA l'app usa il coach integrato, che funziona anche offline. Con Claude o Gemini riconosce l'attrezzo dalla foto e crea piani più su misura. La chiave resta solo sul telefono.</Small>
           <Chips style={{ marginTop: 10 }}>
@@ -76,7 +83,7 @@ export default function Settings({ navigation }: any) {
           {s.provider !== 'none' ? <Btn title="Prova la connessione" onPress={testAI} busy={testing} style={{ marginTop: 12 }} /> : null}
           {aiStat ? (
             <Card style={{ marginTop: 10, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-              {aiStat.ok === null ? <ActivityIndicator color={C.yellow} /> : null}
+              {aiStat.ok === null ? <ActivityIndicator color={C.accent} /> : null}
               <Small style={{ flex: 1, color: aiStat.ok === null ? C.mute : aiStat.ok ? C.green : C.red }}>{aiStat.t}</Small>
             </Card>
           ) : null}
@@ -105,7 +112,7 @@ export default function Settings({ navigation }: any) {
             {GG_LUN.map((g, i) => {
               const on = s.remDays.includes(i);
               return (
-                <Pressable key={g} onPress={() => set({ remDays: on ? s.remDays.filter((d) => d !== i) : [...s.remDays, i] })} style={{ flex: 1, backgroundColor: on ? C.blue : C.surface, borderRadius: R.m, paddingVertical: 12, alignItems: 'center' }}>
+                <Pressable key={g} onPress={() => set({ remDays: on ? s.remDays.filter((d) => d !== i) : [...s.remDays, i] })} style={{ flex: 1, backgroundColor: on ? C.accent : C.surface, borderRadius: R.m, paddingVertical: 12, alignItems: 'center' }}>
                   <Text style={{ fontFamily: F.display, fontSize: 17, color: C.ink }}>{g}</Text>
                 </Pressable>
               );

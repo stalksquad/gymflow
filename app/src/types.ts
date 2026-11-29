@@ -68,6 +68,7 @@ export interface Settings {
   remDays: number[]; // 0 = lunedì … 6 = domenica
   remTime: string;
   tiltInvert: boolean;
+  theme: 'light' | 'dark' | 'system';
 }
 
 export type Goal = 'salute' | 'dimagrire' | 'tonificare' | 'massa' | 'forza';

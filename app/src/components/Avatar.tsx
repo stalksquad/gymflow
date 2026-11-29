@@ -15,10 +15,10 @@ export function Avatar({ size = 44, onPress, ring = true }: { size?: number; onP
   const inner = p.photo ? (
     <Image source={{ uri: p.photo }} style={{ width: size, height: size, borderRadius: size / 2 }} />
   ) : (
-    <LinearGradient colors={[C.blue, C.red]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
+    <LinearGradient colors={[C.accent, '#B8320A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontFamily: F.displayHeavy, fontSize: size * 0.4, color: '#fff' }}>{initials(p.name, p.user)}</Text>
     </LinearGradient>
   );
-  const body = <View style={{ borderRadius: size / 2, borderWidth: ring ? 2.5 : 0, borderColor: C.yellow, overflow: 'hidden', width: size + (ring ? 5 : 0), height: size + (ring ? 5 : 0), alignItems: 'center', justifyContent: 'center' }}>{inner}</View>;
+  const body = <View style={{ borderRadius: size / 2, borderWidth: ring ? 2.5 : 0, borderColor: C.accent, overflow: 'hidden', width: size + (ring ? 5 : 0), height: size + (ring ? 5 : 0), alignItems: 'center', justifyContent: 'center' }}>{inner}</View>;
   return onPress ? <Pressable accessibilityLabel="Il mio profilo" onPress={onPress} hitSlop={6}>{body}</Pressable> : body;
 }

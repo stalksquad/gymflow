@@ -230,7 +230,7 @@ export default function Session({ navigation }: any) {
   const tot = X.items.reduce((a, i) => a + i.sets, 0), done = X.items.reduce((a, i) => a + i.done, 0);
   const left = X.paused != null ? X.paused / 1000 : (X.endAt - Date.now()) / 1000;
   const frac = X.dur ? Math.max(0, Math.min(1, left / X.dur)) : 0;
-  const ringColor = X.phase === 'rest' ? C.blue : X.phase === 'change' ? C.red : X.phase === 'done' ? C.green : C.yellow;
+  const ringColor = X.phase === 'rest' ? C.blue : X.phase === 'change' ? C.red : X.phase === 'done' ? C.green : C.accent;
 
   let phaseTxt = '', name = '', infoTxt = '', big = fmtT(left), sub = '', mainTxt = '';
   let iconEl: React.ReactNode = null;
@@ -274,18 +274,18 @@ export default function Session({ navigation }: any) {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#121733', paddingTop: ins.top + 10, paddingBottom: ins.bottom + 14, paddingHorizontal: 18 }}>
+    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top + 10, paddingBottom: ins.bottom + 14, paddingHorizontal: 18 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Pressable accessibilityLabel="Termina" onPress={askEnd} style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={22} color={C.ink} stroke={2.4} /></Pressable>
-        <View style={{ flex: 1, height: 6, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' }}><View style={{ width: `${tot ? (done / tot) * 100 : 100}%`, height: 6, backgroundColor: C.yellow }} /></View>
+        <Pressable accessibilityLabel="Termina" onPress={askEnd} style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={22} color={C.ink} stroke={2.4} /></Pressable>
+        <View style={{ flex: 1, height: 6, borderRadius: 6, backgroundColor: C.surface3, overflow: 'hidden' }}><View style={{ width: `${tot ? (done / tot) * 100 : 100}%`, height: 6, backgroundColor: C.accent }} /></View>
         <Text style={{ fontFamily: F.display, fontSize: 18, color: C.mute }}>{Math.min(X.idx + 1, X.items.length)}/{X.items.length}</Text>
       </View>
       <Text style={{ textAlign: 'center', marginTop: 16, fontFamily: F.bold, fontSize: 14.5, color: ringColor }}>{phaseTxt}</Text>
-      <Text style={{ textAlign: 'center', fontFamily: F.displayHeavy, fontSize: 34, color: C.ink, marginTop: 4 }} numberOfLines={2}>{name}</Text>
+      <Text style={{ textAlign: 'center', fontFamily: F.displayHeavy, fontSize: 36, color: C.ink, marginTop: 4, textTransform: 'uppercase' }} numberOfLines={2}>{name}</Text>
       <Text style={{ textAlign: 'center', fontFamily: F.body, fontSize: 15, color: C.mute }}>{infoTxt}</Text>
       <View style={{ alignSelf: 'center', width: 300, maxWidth: '86%', aspectRatio: 1, marginVertical: 14 }}>
         <Svg width="100%" height="100%" viewBox="0 0 200 200" style={{ transform: [{ rotate: '-90deg' }] }}>
-          <Circle cx={100} cy={100} r={88} stroke="rgba(255,255,255,0.08)" strokeWidth={14} fill="none" />
+          <Circle cx={100} cy={100} r={88} stroke={C.surface3} strokeWidth={14} fill="none" />
           <Circle cx={100} cy={100} r={88} stroke={ringColor} strokeWidth={14} fill="none" strokeLinecap="round" strokeDasharray={`${RING}`} strokeDashoffset={X.phase === 'done' ? 0 : RING * (1 - frac)} />
         </Svg>
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
@@ -298,13 +298,13 @@ export default function Session({ navigation }: any) {
         <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center' }}>
           <Small>Com'era?</Small>
           {([['e', 'Facile'], ['o', 'Giusta'], ['h', 'Dura']] as const).map(([k, l]) => (
-            <Pressable key={k} onPress={() => feedback(k)} style={{ paddingHorizontal: 14, minHeight: 42, justifyContent: 'center', borderRadius: R.m, backgroundColor: X.fb === k ? C.yellow : 'rgba(255,255,255,0.08)' }}>
-              <Text style={{ fontFamily: F.semibold, fontSize: 14, color: X.fb === k ? '#111' : C.ink }}>{l}</Text>
+            <Pressable key={k} onPress={() => feedback(k)} style={{ paddingHorizontal: 14, minHeight: 42, justifyContent: 'center', borderRadius: R.m, backgroundColor: X.fb === k ? C.accent : C.surface }}>
+              <Text style={{ fontFamily: F.semibold, fontSize: 14, color: X.fb === k ? '#fff' : C.ink }}>{l}</Text>
             </Pressable>
           ))}
         </View>
       ) : null}
-      <View style={{ marginTop: 'auto', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: R.l, padding: 12, minHeight: 64, justifyContent: 'center' }}>{nextEl}</View>
+      <View style={{ marginTop: 'auto', backgroundColor: C.surface, borderRadius: R.l, padding: 12, minHeight: 64, justifyContent: 'center' }}>{nextEl}</View>
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
         {X.phase !== 'done' ? <Btn title="Occupato" icon="close" onPress={busyMachine} style={{ backgroundColor: C.redSoft, minHeight: 58 }} /> : null}
         <Btn title={mainTxt} kind="primary" onPress={mainButton} style={{ flex: 1, minHeight: 58 }} />

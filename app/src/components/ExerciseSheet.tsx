@@ -146,7 +146,7 @@ export default function ExerciseSheet({ mode, onClose }: { mode: SheetMode | nul
         <Row style={{ backgroundColor: C.bg, borderRadius: R.m, padding: 10, marginBottom: 6 }}>
           {photo ? <Image source={{ uri: photo }} style={{ width: 64, height: 64, borderRadius: 12 }} /> : null}
           <View style={{ flex: 1 }}>
-            {busy ? <ActivityIndicator color={C.yellow} style={{ alignSelf: 'flex-start' }} /> : null}
+            {busy ? <ActivityIndicator color={C.accent} style={{ alignSelf: 'flex-start' }} /> : null}
             <Small style={{ color: C.ink }}>{msg}</Small>
           </View>
         </Row>

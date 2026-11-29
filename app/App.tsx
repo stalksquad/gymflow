@@ -1,12 +1,12 @@
 import { BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold } from '@expo-google-fonts/barlow-condensed';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { DarkTheme, NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from './src/components/Icons';
 import { initNotifications } from './src/notify';
@@ -19,7 +19,7 @@ import Session from './src/screens/Session';
 import Settings from './src/screens/Settings';
 import Today from './src/screens/Today';
 import { useStore } from './src/store';
-import { C, F } from './src/theme';
+import { applyTheme, C, F, Mode } from './src/theme';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -34,10 +34,11 @@ function Tabs() {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: C.ink,
+        tabBarActiveBackgroundColor: 'transparent',
         tabBarInactiveTintColor: C.mute,
         tabBarLabelStyle: { fontFamily: F.semibold, fontSize: 12 },
-        tabBarStyle: { backgroundColor: '#12151B', borderTopColor: C.line, height: 62 + ins.bottom, paddingTop: 6, paddingBottom: ins.bottom + 6 },
-        tabBarIcon: ({ focused }) => <Icon name={TAB_ICONS[route.name]} size={24} color={focused ? C.yellow : C.mute} />,
+        tabBarStyle: { backgroundColor: C.tab, borderTopColor: C.line, elevation: 0, height: 62 + ins.bottom, paddingTop: 6, paddingBottom: ins.bottom + 6 },
+        tabBarIcon: ({ focused }) => <Icon name={TAB_ICONS[route.name]} size={24} color={focused ? C.ink : C.faint} stroke={focused ? 2.4 : 2} />,
       })}
     >
       <Tab.Screen name="Oggi" component={Today} />
@@ -62,7 +63,7 @@ function Root() {
   if (lockMode) return <Lock key={lockMode} initial={lockMode} onDone={(isNew) => { setUnlocked(true); setGoProfile(isNew); }} />;
 
   return (
-    <NavigationContainer theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: C.bg, card: C.bg, primary: C.blue, text: C.ink, border: C.line } }}>
+    <NavigationContainer key={C.mode} theme={{ ...(C.mode === 'dark' ? DarkTheme : DefaultTheme), colors: { ...(C.mode === 'dark' ? DarkTheme : DefaultTheme).colors, background: C.bg, card: C.bg, primary: C.accent, text: C.ink, border: C.line } }}>
       <Stack.Navigator initialRouteName={goProfile ? 'Profile' : 'Tabs'} screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: C.bg } }}>
         <Stack.Screen name="Tabs" component={Tabs} />
         <Stack.Screen name="Profile" component={Profile} />
@@ -76,6 +77,10 @@ function Root() {
 export default function App() {
   const [fonts] = useFonts({ BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
   const [hydrated, setHydrated] = useState(useStore.persist.hasHydrated());
+  const pref = useStore((s) => s.settings.theme);
+  const sys = useColorScheme();
+  const mode: Mode = pref === 'system' ? (sys === 'dark' ? 'dark' : 'light') : pref === 'dark' ? 'dark' : 'light';
+  if (C.mode !== mode) applyTheme(mode);
   useEffect(() => {
     const unsub = useStore.persist.onFinishHydration(() => setHydrated(true));
     setHydrated(useStore.persist.hasHydrated());
@@ -83,8 +88,8 @@ export default function App() {
   }, []);
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
-      {fonts && hydrated ? <Root /> : <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={C.yellow} /></View>}
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+      {fonts && hydrated ? <Root /> : <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={C.accent} /></View>}
     </SafeAreaProvider>
   );
 }

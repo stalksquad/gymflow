@@ -4,7 +4,7 @@ import {
   TextInputProps, TextStyle, ToastAndroid, View, ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C, F, R, S } from '../theme';
+import { C, F, onTheme, R, S } from '../theme';
 import { Icon } from './Icons';
 
 export const toast = (m: string) => { try { ToastAndroid.show(m, ToastAndroid.SHORT); } catch {} };
@@ -26,7 +26,7 @@ type BtnKind = 'primary' | 'secondary' | 'danger' | 'ghost' | 'yellow';
 export function Btn({ title, onPress, kind = 'secondary', icon, disabled, style, small, busy }: {
   title: string; onPress?: () => void; kind?: BtnKind; icon?: string; disabled?: boolean; style?: StyleProp<ViewStyle>; small?: boolean; busy?: boolean;
 }) {
-  const bg = { primary: C.blue, secondary: C.surface2, danger: C.red, ghost: 'transparent', yellow: C.yellow }[kind];
+  const bg = { primary: C.accent, secondary: C.surface2, danger: C.red, ghost: 'transparent', yellow: C.accent }[kind];
   const fg = kind === 'yellow' ? '#111' : kind === 'ghost' ? C.mute : '#fff';
   return (
     <Pressable
@@ -51,7 +51,7 @@ export function IconBtn({ name, onPress, color = C.ink, bg = C.surface, size = 4
 
 export function Chip({ title, on, onPress, color, left }: { title: string; on?: boolean; onPress?: () => void; color?: string; left?: ReactNode }) {
   return (
-    <Pressable onPress={onPress} style={[st.chip, on && { backgroundColor: color || C.blue, borderColor: color || C.blue }]}>
+    <Pressable onPress={onPress} style={[st.chip, on && { backgroundColor: color || C.accent, borderColor: color || C.accent }]}>
       {left}
       <Text style={[st.chipT, on && { color: color === C.yellow ? '#111' : '#fff' }]}>{title}</Text>
     </Pressable>
@@ -75,7 +75,7 @@ export function Stepper({ label, value, onMinus, onPlus }: { label: string; valu
 export const Field = React.forwardRef<any, TextInputProps & { label?: string }>(({ label, style, ...p }, ref) => (
   <View style={{ marginTop: S.m }}>
     {label ? <Label>{label}</Label> : null}
-    <TextInput ref={ref} placeholderTextColor={C.faint} selectionColor={C.blue} {...p} style={[st.input, style]} />
+    <TextInput ref={ref} placeholderTextColor={C.faint} selectionColor={C.accent} {...p} style={[st.input, style]} />
   </View>
 ));
 
@@ -86,7 +86,7 @@ export function Toggle({ title, sub, value, onPress }: { title: string; sub?: st
         <Body style={{ fontFamily: F.medium }}>{title}</Body>
         {sub ? <Small>{sub}</Small> : null}
       </View>
-      <View style={[st.sw, value && { backgroundColor: C.blue }]}><View style={[st.knob, value && { transform: [{ translateX: 18 }] }]} /></View>
+      <View style={[st.sw, value && { backgroundColor: C.accent }]}><View style={[st.knob, value && { transform: [{ translateX: 18 }] }]} /></View>
     </Pressable>
   );
 }
@@ -120,9 +120,9 @@ export function Sheet({ visible, onClose, title, children, footer }: { visible: 
 
 export const Row = ({ children, style, gap = 10 }: { children: ReactNode; style?: StyleProp<ViewStyle>; gap?: number }) => <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
 
-export const st = StyleSheet.create({
-  h1: { fontFamily: F.display, fontSize: 34, lineHeight: 38, color: C.ink },
-  h2: { fontFamily: F.display, fontSize: 26, lineHeight: 30, color: C.ink },
+const build = () => StyleSheet.create({
+  h1: { fontFamily: F.displayHeavy, fontSize: 36, lineHeight: 38, color: C.ink, textTransform: 'uppercase', letterSpacing: 0.3 },
+  h2: { fontFamily: F.displayHeavy, fontSize: 24, lineHeight: 28, color: C.ink, textTransform: 'uppercase', letterSpacing: 0.3 },
   body: { fontFamily: F.body, fontSize: 16, lineHeight: 23, color: C.ink },
   small: { fontFamily: F.body, fontSize: 13.5, lineHeight: 19, color: C.mute },
   label: { fontFamily: F.medium, fontSize: 13, color: C.mute, marginBottom: 6, marginTop: 4 },
@@ -142,6 +142,8 @@ export const st = StyleSheet.create({
   knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff' },
   empty: { alignItems: 'center', padding: 28, borderRadius: R.l, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.line },
   scrim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)' },
-  sheet: { marginTop: 'auto', backgroundColor: C.surface, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: S.l + 2, paddingTop: 10 },
+  sheet: { marginTop: 'auto', backgroundColor: C.mode === 'light' ? C.bg : C.surface, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: S.l + 2, paddingTop: 10 },
   grab: { width: 42, height: 5, borderRadius: 3, backgroundColor: C.line, alignSelf: 'center', marginBottom: 12 },
 });
+export let st = build();
+onTheme(() => { st = build(); });

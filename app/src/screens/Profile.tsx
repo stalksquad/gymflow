@@ -59,7 +59,7 @@ export default function Profile({ navigation }: any) {
         <View style={{ alignItems: 'center', marginBottom: 6 }}>
           <Pressable onPress={() => Alert.alert('Foto profilo', 'Da dove la prendo?', [{ text: 'Annulla', style: 'cancel' }, { text: 'Fotocamera', onPress: () => changePhoto(true) }, { text: 'Galleria', onPress: () => changePhoto(false) }])}>
             <Avatar size={112} />
-            <View style={{ position: 'absolute', right: 0, bottom: 0, width: 38, height: 38, borderRadius: 19, backgroundColor: C.yellow, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: C.bg }}>
+            <View style={{ position: 'absolute', right: 0, bottom: 0, width: 38, height: 38, borderRadius: 19, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: C.bg }}>
               <Icon name="camera" size={20} color="#111" />
             </View>
           </Pressable>
@@ -95,7 +95,7 @@ export default function Profile({ navigation }: any) {
           const d = W[W.length - 1].kg - W[0].kg;
           return (
             <Card style={{ marginTop: 10 }}>
-              <Svg width="100%" height={70} viewBox="0 -4 300 74" preserveAspectRatio="none"><Polyline points={pts} fill="none" stroke={C.yellow} strokeWidth={2.5} strokeLinejoin="round" /></Svg>
+              <Svg width="100%" height={70} viewBox="0 -4 300 74" preserveAspectRatio="none"><Polyline points={pts} fill="none" stroke={C.accent} strokeWidth={2.5} strokeLinejoin="round" /></Svg>
               <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
                 <Small>{shortDay(W[0].d)}: {fmtKg(W[0].kg)} kg</Small><Small>{d > 0 ? '+' : ''}{fmtKg(d)} kg</Small><Small>{shortDay(W[W.length - 1].d)}: {fmtKg(W[W.length - 1].kg)} kg</Small>
               </Row>
@@ -108,7 +108,7 @@ export default function Profile({ navigation }: any) {
             <View><Small>BMI</Small><Text style={{ fontFamily: F.displayHeavy, fontSize: 34, color: C.ink }}>{fmtKg(Math.round(bmi * 10) / 10)}</Text></View>
             <View style={{ flex: 1 }}>
               <View style={{ height: 8, borderRadius: 8, flexDirection: 'row', overflow: 'hidden' }}>
-                <View style={{ flex: 18, backgroundColor: C.water }} /><View style={{ flex: 32, backgroundColor: C.green }} /><View style={{ flex: 25, backgroundColor: C.yellow }} /><View style={{ flex: 25, backgroundColor: C.red }} />
+                <View style={{ flex: 18, backgroundColor: C.water }} /><View style={{ flex: 32, backgroundColor: C.green }} /><View style={{ flex: 25, backgroundColor: C.accent }} /><View style={{ flex: 25, backgroundColor: C.red }} />
               </View>
               <View style={{ position: 'absolute', top: -5, left: `${Math.max(0, Math.min(100, ((bmi - 15) / 20) * 100))}%`, width: 4, height: 18, borderRadius: 3, backgroundColor: C.ink }} />
               <Small style={{ marginTop: 8 }}>Fascia: {bmiCat}. È solo un indicatore generico: non distingue muscoli e grasso.</Small>
